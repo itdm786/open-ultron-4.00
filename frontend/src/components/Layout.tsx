@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { tr, useTr } from '../lib/ui';
 import { Outlet, useNavigate } from 'react-router';
 import { ApprovalBell } from './ApprovalBell';
 import { Sidebar } from './Sidebar/Sidebar';
@@ -7,6 +8,7 @@ import { useAppStore } from '../lib/store';
 import { checkHealth } from '../lib/api';
 
 export function Layout() {
+  useTr();
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
   const [apiReachable, setApiReachable] = useState<boolean | null>(null);
 
@@ -44,13 +46,13 @@ export function Layout() {
             className="w-1.5 h-1.5 rounded-full shrink-0"
             style={{ background: 'var(--color-error)' }}
           />
-          <span>Cannot reach Ultron backend</span>
+          <span>{tr("Cannot reach Ultron backend")}</span>
           <button
             onClick={() => navigate('/settings')}
             className="text-sm underline cursor-pointer ml-auto shrink-0"
             style={{ color: 'var(--color-accent)' }}
           >
-            Change URL
+            {tr("Change URL")}
           </button>
         </div>
       )}

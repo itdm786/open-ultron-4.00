@@ -9,9 +9,23 @@ export function isHindi(text: string): boolean {
   return deva > 0 && deva >= words.length / 3;
 }
 
+/** Slovak words people type or say, with or without diacritics. None of them is an English word. */
+const SLOVAK =
+  /\b(ahoj|pros[ií]m|[ďd]akujem|[aá]no|nie|ak[yýaáeé]|ako|kde|kedy|pre[čc]o|[čc]o|m[aá]m|chcem|m[oô][žz]e[šs]|povedz|uk[aá][žz]|otvor|zapni|vypni|nastav|bud[ií]k|[čc]asova[čc]|pripomienk\w*|baterk\w*|hlasitos[ťt]|hudb\w*|po[čc]asie|spr[aá]vy|zajtra|dnes|teraz|r[aá]no|ve[čc]er|zavolaj|pripome[ňn]|zapam[aä]taj|koľko|kolko|bat[eé]ri\w*|pesni[čc]k\w*|skladb\w*|min[uú]t\w*|hod[ií]n\w*|sek[uú]nd\w*)\b/gi;
+const SLOVAK_MARKS = /[äľĺŕščťžýáíéúôňď]/i;
+
+/** Is this sentence Slovak? Diacritics, or Slovak words; one shared word doesn't decide. */
+export function isSlovak(text: string): boolean {
+  const words = text.match(/[\p{L}\p{M}]+/gu) ?? [];
+  if (!words.length) return false;
+  const hits = text.match(SLOVAK)?.length ?? 0;
+  return SLOVAK_MARKS.test(text) ? hits >= 1 || words.length <= 3 : hits >= 2 || (hits === 1 && words.length <= 3);
+}
+
 /** The rule for which language to answer in. brief: for Gemma on the phone, which reads its rules slowly. */
 export function replyLanguage(lang: string, brief = false): string {
   if (lang === 'pt-BR') return 'Always reply in Brazilian Portuguese, whatever language the request is in. Address the user as "senhor".';
+  if (lang === 'sk-SK') return 'Always reply in Slovak, whatever language the request is in. Say titles like "sir" in Slovak too.';
   if (lang === 'es-ES') return 'Always reply in Spanish, whatever language the request is in. Say titles like "sir" in Spanish too.';
   if (lang === 'hi-IN') return 'Reply in simple spoken Hindi written in Devanagari script (keep English tech words in Latin letters).';
   if (brief) return 'Reply in English, or in Devanagari if the user speaks Hindi.';
@@ -30,6 +44,7 @@ export function replyIn(said: string, lang: string): string {
   const hinglish = said.match(HINGLISH)?.length ?? 0;
   if (isHindi(said) || (hinglish >= 2 && hinglish >= words.length / 4) || (hinglish === 1 && words.length <= 3))
     return ' The user just spoke Hindi: answer this in simple Hindi, in Devanagari script.';
+  if (isSlovak(said)) return ' The user just spoke Slovak: answer this in Slovak only, whatever language was used earlier.';
   if (words.some((w) => /[^\p{Script=Latin}\p{M}\u0900-\u097f]/u.test(w))) return ' Answer in the language of the user’s last message.';
   return ' The user just spoke English: answer this in English only, whatever language was used earlier.';
 }

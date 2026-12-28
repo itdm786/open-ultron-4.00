@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr, useTr } from '../../lib/ui';
 import { useNavigate, useLocation, NavLink } from 'react-router';
 import {
   MessageSquare,
@@ -23,6 +24,7 @@ import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
 
 export function Sidebar() {
+  useTr();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,14 +56,14 @@ export function Sidebar() {
   };
 
   const navItems = [
-    { path: '/', icon: MessageSquare, label: 'Chat' },
-    { path: '/ultron', icon: AudioLines, label: 'Voice Mode' },
-    { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
-    { path: '/data-sources', icon: Database, label: 'Data Sources' },
-    { path: '/agents', icon: Bot, label: 'Agents' },
-    { path: '/logs', icon: ScrollText, label: 'Logs' },
-    { path: '/settings', icon: Settings, label: 'Settings' },
-    { path: '/get-started', icon: Rocket, label: 'Get Started' },
+    { path: '/', icon: MessageSquare, label: tr("Chat") },
+    { path: '/ultron', icon: AudioLines, label: tr("Voice Mode") },
+    { path: '/dashboard', icon: BarChart3, label: tr("Dashboard") },
+    { path: '/data-sources', icon: Database, label: tr("Data Sources") },
+    { path: '/agents', icon: Bot, label: tr("Agents") },
+    { path: '/logs', icon: ScrollText, label: tr("Logs") },
+    { path: '/settings', icon: Settings, label: tr("Settings") },
+    { path: '/get-started', icon: Rocket, label: tr("Get Started") },
   ];
 
   return (
@@ -129,7 +131,7 @@ export function Sidebar() {
                 style={{ color: 'var(--color-text-secondary)' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                title="New chat"
+                title={tr("New chat")}
                 aria-label="New chat"
               >
                 <Plus size={18} />
@@ -160,12 +162,12 @@ export function Sidebar() {
                 style={{ color: deepResearch ? 'var(--color-accent)' : 'var(--color-text)' }}
               >
                 {deepResearch
-                  ? 'Deep Research'
+                  ? tr("Deep Research")
                   : selectedModel || serverInfo?.model || 'Select model'}
               </span>
               {modelLoading && (
                 <span className="text-[10px] block text-left" style={{ color: 'var(--color-accent)' }}>
-                  Loading model...
+                  {tr("Loading model...")}
                 </span>
               )}
             </div>
@@ -174,7 +176,7 @@ export function Sidebar() {
                 className="text-[10px] px-1.5 py-0.5 rounded font-mono"
                 style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-secondary)' }}
               >
-                {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
+                {tr(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K')}
               </kbd>
             )}
           </button>
@@ -190,7 +192,7 @@ export function Sidebar() {
               <input
                 id="sidebar-search"
                 type="search"
-                placeholder="Search chats..."
+                placeholder={tr("Search chats...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 bg-transparent outline-none text-sm"

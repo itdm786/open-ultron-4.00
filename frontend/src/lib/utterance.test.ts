@@ -59,6 +59,7 @@ it('forces English only on somebody who speaks nothing else', () => {
   expect(sttLanguage('en-IN', true)).toBe('en');
   expect(sttLanguage('en-IN', false)).toBe('');
   expect(sttLanguage('pt-BR', false)).toBe('pt'); // chosen in Settings
+  expect(sttLanguage('sk-SK', false)).toBe('sk');
 });
 
 it('never runs two drafts at once', async () => {

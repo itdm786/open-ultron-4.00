@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import { tr } from '../../lib/ui';
 import { useNavigate } from 'react-router';
 import { useAppStore } from '../../lib/store';
 
@@ -9,7 +10,7 @@ interface Props {
 function formatRelativeTime(timestamp: number): string {
   const diff = Date.now() - timestamp;
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return 'Just now';
+  if (minutes < 1) return tr("Just now");
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
@@ -37,7 +38,7 @@ export function ConversationList({ searchQuery }: Props) {
   if (filtered.length === 0) {
     return (
       <div className="px-3 py-8 text-center text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-        {searchQuery ? 'No matching chats' : 'No conversations yet'}
+        {searchQuery ? tr("No matching chats") : tr("No conversations yet")}
       </div>
     );
   }
@@ -95,8 +96,8 @@ export function ConversationList({ searchQuery }: Props) {
               onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--color-text-tertiary)')}
               title={
                 isStreaming
-                  ? 'Stop generating before deleting this conversation'
-                  : 'Delete conversation'
+                  ? tr("Stop generating before deleting this conversation")
+                  : tr("Delete conversation")
               }
             >
               <Trash2 size={14} />

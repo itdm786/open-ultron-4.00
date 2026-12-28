@@ -94,7 +94,7 @@ You can use either one alone. If you have both, [link them](#pc-and-phone-togeth
 - **PC care.** System status, app usage, start-up apps, closing apps and clearing temporary files.
 - **Browser, files and clipboard.** It opens web pages, reads them, clicks and types in them, opens your files, and reads your clipboard when you ask.
 - **Telegram.** Send a text or a voice note from anywhere and get a voice reply.
-- **Languages.** English, Hindi and Brazilian Portuguese, and Spanish on the phone.
+- **Languages.** English, Hindi, Brazilian Portuguese and Slovak, and Spanish on the phone.
 - **The looks.** A floating orb on your desktop and a full-screen HUD. Prefer a face? Say *"humanoid mode"*.
 
 <div align="center">
@@ -349,9 +349,15 @@ ULTRON_STT_LANGUAGE=pt
 ULTRON_REPLY_LANGUAGE=Brazilian Portuguese
 ULTRON_VOICE=pt-BR-AntonioNeural
 ULTRON_DESKTOP_STT=small
+
+# Slovak (Slovenčina) instead:
+# ULTRON_STT_LANGUAGE=sk
+# ULTRON_REPLY_LANGUAGE=Slovak
+# ULTRON_VOICE=sk-SK-LukasNeural
+# ULTRON_DESKTOP_STT=small
 ```
 
-`ULTRON_STT_LANGUAGE` is the Whisper language code the orb listens for (default `en`). Use a multilingual Whisper model with it (`small` or `base`, not the default `base.en`). `ULTRON_REPLY_LANGUAGE` makes the orb always answer in that language, and `ULTRON_VOICE` picks a matching Edge neural voice. In the HUD, pick **Settings → Language you speak → Português (Brasil)**.
+`ULTRON_STT_LANGUAGE` is the Whisper language code the orb listens for (default `en`). Use a multilingual Whisper model with it (`small` or `base`, not the default `base.en`). `ULTRON_REPLY_LANGUAGE` makes the orb always answer in that language, and `ULTRON_VOICE` picks a matching Edge neural voice. In the HUD, pick **Settings → Language you speak → Português (Brasil)** (or **Slovenčina** for Slovak).
 
 Then set the model in `~/.openjarvis/config.toml`:
 

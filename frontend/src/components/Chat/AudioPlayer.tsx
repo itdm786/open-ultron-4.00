@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
+import { tr } from '../../lib/ui';
 import { Play, Pause, Volume2 } from 'lucide-react';
 
 interface AudioPlayerProps {
@@ -88,7 +89,7 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
             className="text-xs font-medium"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            Morning Digest
+            {tr("Morning Digest")}
           </span>
         </div>
 

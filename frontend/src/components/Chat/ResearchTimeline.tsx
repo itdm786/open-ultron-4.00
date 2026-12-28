@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { tr } from '../../lib/ui';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { ResearchSearchTrace, TimeRange } from '../../types';
 
@@ -8,7 +9,7 @@ interface Props {
   hasContent: boolean;
 }
 
-const SHORT_DATE = new Intl.DateTimeFormat('en-US', {
+const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
   month: 'short',
   day: 'numeric',
 });
@@ -44,7 +45,7 @@ function StatusLine({ text }: { text: string }) {
       className="text-xs leading-relaxed motion-safe:animate-pulse"
       style={{ color: 'var(--color-text-tertiary)' }}
     >
-      {text}…
+      {tr(text)}…
     </div>
   );
 }
@@ -77,7 +78,7 @@ function TimelineStep({
           opacity: active ? 1 : 0.6,
           transform: 'translateX(-3px)',
           boxShadow: active ? '0 0 0 3px var(--color-accent-subtle)' : 'none',
-          transition: 'background 200ms, box-shadow 200ms',
+          transition: tr("background 200ms, box-shadow 200ms"),
         }}
       />
 
@@ -87,7 +88,7 @@ function TimelineStep({
           color: active ? 'var(--color-accent)' : 'var(--color-text-tertiary)',
         }}
       >
-        Search {index}
+        {tr("Search")} {index}
       </div>
 
       <div
@@ -192,7 +193,7 @@ export function ResearchTimeline({ traces, isLive, hasContent }: Props) {
           border: 'none',
           padding: 0,
         }}
-        title={expanded ? 'Collapse search trace' : 'Expand search trace'}
+        title={expanded ? tr("Collapse search trace") : tr("Expand search trace")}
       >
         <span>{summary}</span>
         <Chevron size={12} />

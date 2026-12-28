@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type PointerEvent as RPointerEvent } from 'react';
+import { tr } from '../lib/ui';
 import { createPortal } from 'react-dom';
 
 // Vision mode: the webcam fills the HUD like a camera viewfinder. Asking a question
@@ -26,8 +27,8 @@ export const visionFrame: { grab: () => string | null } = { grab: () => null };
 // The two gestures. A gesture counts once it is seen in 4 of the last 6 frames with
 // score >= 0.6 from a hand close to the camera, then held for `hold` ms.
 const GESTURES: Record<string, { action: VisionGesture; label: string; done: string; hold: number; whenBusy: boolean }> = {
-  Open_Palm: { action: 'stop', label: '✋ Hold to stop', done: 'Stopped', hold: 600, whenBusy: true },
-  Pointing_Up: { action: 'ask', label: '☝ Hold to ask', done: 'Looking…', hold: 900, whenBusy: false },
+  Open_Palm: { action: 'stop', label: tr("✋ Hold to stop"), done: tr("Stopped"), hold: 600, whenBusy: true },
+  Pointing_Up: { action: 'ask', label: tr("☝ Hold to ask"), done: tr("Looking…"), hold: 900, whenBusy: false },
 };
 const TIPS = [4, 8, 12, 16, 20];
 
@@ -228,7 +229,7 @@ export function VisionMode({
         hands = all.filter((h) => Math.max(...h.pts.map((p) => p[1])) - Math.min(...h.pts.map((p) => p[1])) > 0.16);
         seenAt = performance.now();
         const best = hands.reduce<Hand | null>((a, h) => (!a || h.score > a.score ? h : a), null);
-        hist.push(best && best.score >= 0.6 ? best.gesture : 'None');
+        hist.push(best && best.score >= 0.6 ? best.gesture : tr("None"));
         if (hist.length > 6) hist.shift();
         if (d.objects !== undefined && isObjs(d.objects)) {
           const objs: Obj[] = d.objects;
@@ -363,7 +364,7 @@ export function VisionMode({
     };
   }, [track, stream]);
 
-  const trackLabel = !track ? 'Gestures off' : trackState === 'on' ? 'Gestures on' : trackState === 'failed' ? 'Gestures failed' : 'Gestures loading…';
+  const trackLabel = !track ? tr("Gestures off") : trackState === 'on' ? tr("Gestures on") : trackState === 'failed' ? tr("Gestures failed") : tr("Gestures loading…");
 
   return (
     <>
@@ -373,7 +374,7 @@ export function VisionMode({
         style={float === 'page' ? { left: pos.x, top: pos.y } : undefined}
         onPointerDown={drag}
         role="region"
-        aria-label="Vision mode camera"
+        aria-label={tr("Vision mode camera")}
       >
         <video
           ref={(v) => {
@@ -386,41 +387,41 @@ export function VisionMode({
         />
         <canvas ref={canvasRef} className="jv-vis-marks" aria-hidden />
         <div className="jv-vis-badge">
-          <span /> VISION · {stream ? 'camera on' : error ? 'no camera' : 'starting camera'}
+          <span /> {tr("VISION ·")} {stream ? tr("camera on") : error ? tr("no camera") : tr("starting camera")}
         </div>
         <div className="jv-vis-bar">
           {float === 'none' ? (
-            <button onClick={() => void mini()} title="Float the camera over other apps while Ultron works">
-              ⧉ Mini
+            <button onClick={() => void mini()} title={tr("Float the camera over other apps while Ultron works")}>
+              {tr("⧉ Mini")}
             </button>
           ) : (
-            <button onClick={full}>⤢ Full screen</button>
+            <button onClick={full}>{tr("⤢ Full screen")}</button>
           )}
           {float === 'none' && (
-            <button onClick={() => setTrack((t) => !t)} aria-pressed={track} title="Hand gestures and object labels">
+            <button onClick={() => setTrack((t) => !t)} aria-pressed={track} title={tr("Hand gestures and object labels")}>
               {trackLabel}
             </button>
           )}
-          <button onClick={onExit}>✕ Exit vision</button>
+          <button onClick={onExit}>{tr("✕ Exit vision")}</button>
         </div>
         {float === 'none' && track && trackState === 'on' && (
           <div className="jv-vis-help" aria-hidden>
-            <span>✋ hold while I talk: stop</span>
-            <span>☝ hold: “what is this?”</span>
+            <span>{tr("✋ hold while I talk: stop")}</span>
+            <span>{tr("☝ hold: “what is this?”")}</span>
           </div>
         )}
         {error && <p className="jv-vis-err">{error}</p>}
       </div>
-      {track && <iframe ref={frameRef} src="/vision-tracker/index.html" sandbox="allow-scripts" title="Vision tracker" hidden />}
+      {track && <iframe ref={frameRef} src="/vision-tracker/index.html" sandbox="allow-scripts" title={tr("Vision tracker")} hidden />}
       {pip &&
         createPortal(
           <div className="pip">
             <video ref={attach} autoPlay muted playsInline />
             <div className="pip-badge">
-              <span /> ULTRON · VISION
+              <span /> {tr("ULTRON · VISION")}
             </div>
             <div className="pip-bar">
-              <button onClick={full}>⤢ Back</button>
+              <button onClick={full}>{tr("⤢ Back")}</button>
               <button onClick={onExit}>✕</button>
             </div>
           </div>,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { tr } from '../lib/ui';
 import { ArrowDown, Check, X } from 'lucide-react';
 import { errorText } from '../lib/brain';
 import { onPhone } from '../lib/phone';
@@ -31,7 +32,7 @@ export function useUpdate(free: boolean) {
       if (u) byHand ? setOpen(true) : setAsking(mayAsk(u.version));
     } catch {
       // by itself: silent, it tries again next time
-      if (byHand) (setStep('none'), setError('Couldn’t reach GitHub. Check your internet and try again.'));
+      if (byHand) (setStep('none'), setError(tr("Couldn’t reach GitHub. Check your internet and try again.")));
     } finally {
       busy.current = false;
     }
@@ -87,27 +88,27 @@ export function UpdateSheet({ s }: { s: UpdateState }) {
     <div className="ph-scrim up-over" onClick={s.close}>
       <style>{CSS}</style>
       <section className="ph-sheet ph-pilot up" role="dialog" aria-modal="true" aria-labelledby="up-title" onClick={(e) => e.stopPropagation()}>
-        <button className="ph-ico up-x" onClick={s.close} aria-label={loading ? 'Close, the download goes on' : 'Close'}><X size={22} /></button>
-        <div className="up-ring" role={loading ? 'progressbar' : undefined} aria-label={loading ? 'Download' : undefined} aria-valuenow={loading ? percent : undefined} aria-hidden={!loading}>
+        <button className="ph-ico up-x" onClick={s.close} aria-label={loading ? tr("Close, the download goes on") : tr("Close")}><X size={22} /></button>
+        <div className="up-ring" role={loading ? 'progressbar' : undefined} aria-label={loading ? tr("Download") : undefined} aria-valuenow={loading ? percent : undefined} aria-hidden={!loading}>
           <svg viewBox="0 0 120 120" aria-hidden>
             <circle cx="60" cy="60" r="54" />
             <circle cx="60" cy="60" r="54" className="on" pathLength={100} strokeDasharray={`${loading ? percent : step === 'ready' ? 100 : 0} 100`} />
           </svg>
           {loading ? <b>{percent}%</b> : step === 'ready' ? <Check size={34} aria-hidden /> : <ArrowDown size={34} aria-hidden />}
         </div>
-        <h2 id="up-title">Ultron {s.update.version} is here</h2>
-        <p className="ph-fine">You have {s.mine.split('-')[0]}. The download is {s.update.mb} MB.</p>
+        <h2 id="up-title">{tr("Ultron")} {s.update.version} {tr("is here")}</h2>
+        <p className="ph-fine">{tr("You have")} {s.mine.split('-')[0]}{tr(". The download is")} {s.update.mb} {tr("MB.")}</p>
         {s.update.news.length > 0 && <ul>{s.update.news.map((n) => <li key={n}>{n}</li>)}</ul>}
         {step === 'failed' ? (
           <p className="up-error" role="alert">{s.error}</p>
         ) : (
-          <p className="ph-fine">{step === 'ready' ? 'Downloaded. Android asks you to confirm.' : 'Your settings, keys and memory stay. The first time, Android asks you to allow installs from Ultron.'}</p>
+          <p className="ph-fine">{step === 'ready' ? tr("Downloaded. Android asks you to confirm.") : tr("Your settings, keys and memory stay. The first time, Android asks you to allow installs from Ultron.")}</p>
         )}
         <div className="up-do">
           <button className="ph-start" disabled={loading} onClick={() => void s.go()}>
-            {loading ? 'Downloading' : step === 'ready' ? 'Install' : step === 'failed' ? 'Try again' : 'Install now'}
+            {loading ? tr("Downloading") : step === 'ready' ? tr("Install") : step === 'failed' ? tr("Try again") : tr("Install now")}
           </button>
-          <button className="up-later" autoFocus onClick={s.close}>{loading ? 'Hide' : 'Later'}</button>
+          <button className="up-later" autoFocus onClick={s.close}>{loading ? tr("Hide") : tr("Later")}</button>
         </div>
       </section>
     </div>
@@ -118,19 +119,19 @@ export function UpdateSheet({ s }: { s: UpdateState }) {
 export function UpdateRow({ s }: { s: UpdateState }) {
   const found = !!s.update && s.step !== 'checking';
   const says = s.error && !found ? s.error
-    : s.step === 'checking' ? 'Checking…'
+    : s.step === 'checking' ? tr("Checking…")
     : s.step === 'loading' ? `Downloading ${s.update?.version}, ${s.percent}%`
     : found ? `${s.update?.version} is ready for you`
-    : s.step === 'newest' ? 'You have the newest version'
-    : 'Ultron looks for updates by itself';
+    : s.step === 'newest' ? tr("You have the newest version")
+    : tr("Ultron looks for updates by itself");
   return (
     <div className={`up-row ${found ? 'on' : ''}`}>
       <style>{CSS}</style>
       <span>
-        <b>Ultron {s.mine.split('-')[0]}</b>
+        <b>{tr("Ultron")} {s.mine.split('-')[0]}</b>
         <small role="status">{says}</small>
       </span>
-      <button className="jv-reset" disabled={s.step === 'checking'} onClick={found ? s.show : s.check}>{found ? 'Update' : 'Check for updates'}</button>
+      <button className="jv-reset" disabled={s.step === 'checking'} onClick={found ? s.show : s.check}>{found ? tr("Update") : tr("Check for updates")}</button>
     </div>
   );
 }

@@ -37,6 +37,45 @@ it.each([
 ])('%s', (text, want) => expect(said(text)).toEqual(want));
 
 it.each([
+  ['Otvor WhatsApp.', { action: 'open', text: 'WhatsApp' }],
+  ['otvor nastavenia', { action: 'settings', text: 'main' }],
+  ['otvor wifi nastavenia', { action: 'settings', text: 'wifi' }],
+  ['otvor nastavenia zvuku', { action: 'settings', text: 'sound' }],
+  ['Nastav budík na 7:30', { action: 'alarm', hour: 19, minute: 30, text: '' }],
+  ['nastav budik o 6:00', { action: 'alarm', hour: 18, minute: 0, text: '' }],
+  ['Zobuď ma o 7', { action: 'alarm', hour: 7, minute: 0, text: 'Wake up' }],
+  ['nastav časovač na 10 minút', { action: 'timer', number: 600 }],
+  ['casovac na jednu minutu', { action: 'timer', number: 60 }],
+  ['Pripomeň mi o 20 minút zavolať mame', { action: 'remindin', number: 1200, text: 'zavolať mame' }],
+  ['pripomen mi zavolat mame o 17:00', { action: 'remindat', hour: 17, minute: 0, text: 'zavolat mame' }],
+  ['pripomeň mi zajtra o 9 zaplatiť nájom', { action: 'remindat', hour: 9, minute: 0, text: 'zaplatiť nájom' }],
+  ['pauza', { action: 'pause' }],
+  ['zastav hudbu', { action: 'pause' }],
+  ['pokračuj', { action: 'play' }],
+  ['ďalšia pesnička', { action: 'next' }],
+  ['dalsiu skladbu', { action: 'next' }],
+  ['predchádzajúca pesnička', { action: 'previous' }],
+  ['hlasnejšie', { action: 'louder' }],
+  ['tichsie', { action: 'quieter' }],
+  ['hlasitosť 40', { action: 'volume', number: 40 }],
+  ['nastav hlasitost na 40 percent', { action: 'volume', number: 40 }],
+  ['stíš', { action: 'volume', number: 0 }],
+  ['zapni baterku', { action: 'torch', number: 1 }],
+  ['vypni baterku', { action: 'torch', number: 0 }],
+  ['baterku zapni', { action: 'torch', number: 1 }],
+  ['koľko mám batérie', { action: 'battery' }],
+  ['stav baterie', { action: 'battery' }],
+  ['zavolaj +421 900 123 456', { action: 'call', text: '+421900123456' }],
+  ['pusti Kesariya na YouTube', { action: 'playthis', text: 'Kesariya' }],
+  ['prosím otvor WhatsApp', { action: 'open', text: 'WhatsApp' }],
+])('Slovak: %s', (text, want) => expect(said(text)).toEqual(want));
+
+it('linked to the PC, Slovak "na telefóne" still runs here', () => {
+  expect(said('otvor youtube', true)).toBeNull();
+  expect(said('otvor youtube na telefóne', true)).toEqual({ action: 'open', text: 'youtube' });
+});
+
+it.each([
   'open whatsapp and message Ravi, then call him back in the evening', 'turn on the lights', 'call me boss', 'call it a day', 'call Mom', 'set an alarm', 'remind me about the meeting', 'remind me to be kind',
   'set an alarm for 25', 'what is the time', 'how does a battery work', 'play a game with me', 'play chess', 'play', 'volume 400', 'set a timer for 0 seconds', '',
 ])('leaves "%s" to the AI', (text) => expect(said(text)).toBeNull());
@@ -59,4 +98,5 @@ it('hands back what the phone cannot do', async () => {
   expect(await runCommand({ action: 'open', text: 'clock' })).toBe('Opening Clock.');
   expect(await runCommand({ action: 'open', text: 'door' })).toBeNull();
   expect(await runCommand({ action: 'toofar' })).toMatch(/24 hours/);
+  expect(await runCommand({ action: 'toofar' }, 'sk-SK')).toMatch(/24 hodín/);
 });

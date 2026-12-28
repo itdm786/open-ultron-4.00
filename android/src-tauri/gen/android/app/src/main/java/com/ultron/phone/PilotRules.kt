@@ -75,6 +75,7 @@ scroll down | scroll up      add #N to scroll inside control N; "swipe up" (next
 wait MS                      at most 3000
 done "summary"               the request is finished, or can't be done: one short sentence
 
+The user's request may be in Slovak (or another language): understand it, and write the done summary in the user's language.
 Rules: first check the screen: if it already shows what was asked (the app is open, the setting is changed), answer done.
 Only use numbers from the list. After a command that changes the screen, stop: you then get
 the new screen with new numbers. Several taps on buttons that stay (a calculator, a keypad): write them all at once, in order: click "7", click "plus", click "2".
@@ -166,11 +167,13 @@ press enter"""
         }
     }
 
-    // ponytail: English and Hindi words; a button's own code name (send_button) covers many other languages.
+    // ponytail: English, Hindi and Slovak words; a button's own code name (send_button) covers many other languages.
     private val RISKY = Regex(
         """\b(delete|remove|erase|clear all|format|uninstall|install|update|send|post|publish|submit|reply|share|tweet|forward|buy|pay|purchase|""" +
             """order|checkout|check out|subscribe|unsubscribe|donate|book|transfer|withdraw|deposit|confirm|accept|agree|allow|grant|""" +
-            """approve|call|dial|block|report|reset|sign out|log ?out|turn off|disable|power off|restart)\b|भेज|हटा|मिटा|खरीद|भुगतान|कॉल""",
+            """approve|call|dial|block|report|reset|sign out|log ?out|turn off|disable|power off|restart)\b|भेज|हटा|मिटा|खरीद|भुगतान|कॉल|""" +
+            // Slovak, with and without diacritics
+            """\b(odosla[ťt]|posla[ťt]|vymaza[ťt]|zmaza[ťt]|odstr[aá]ni[ťt]|k[uú]pi[ťt]|zaplati[ťt]|potvrdi[ťt]|povoli[ťt]|schv[aá]li[ťt]|zavola[ťt]|zdie[ľl]a[ťt]|publikova[ťt]|prihl[aá]si[ťt]|odhl[aá]si[ťt]|objedna[ťt]|predplati[ťt]|zru[šs]i[ťt]|vypn[uú][ťt]|re[šs]tartova[ťt]|in[šs]talova[ťt]|aktualizova[ťt])\b""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -190,7 +193,7 @@ press enter"""
 
     /** Enter sends in a chat, but only searches in a search box. */
     fun enterIsSafe(label: String, codeName: String): Boolean =
-        Regex("""\b(search|find|address|url|filter|web address)\b|खोज""", RegexOption.IGNORE_CASE).containsMatchIn("$label ${words(codeName)}")
+        Regex("""\b(search|find|address|url|filter|web address|h[ľl]ada[ťt]|vyh[ľl]ada[ťt]|adresa|filter)\b|खोज""", RegexOption.IGNORE_CASE).containsMatchIn("$label ${words(codeName)}")
 
     private fun words(codeName: String) =
         codeName.substringAfterLast('/').replace(Regex("([a-z])([A-Z])"), "$1 $2").replace(Regex("[_.-]"), " ")
@@ -206,7 +209,7 @@ press enter"""
     fun blocked(vararg names: String?): Boolean = names.any { it != null && BLOCKED.containsMatchIn(it) }
 
     private val CARD = Regex("""\b\d(?:[ -]?\d){12,18}\b""")
-    private val SECRET = Regex("""\b(otp|code|pin|passcode|password|cvv|verification)\b|कोड|ओटीपी""", RegexOption.IGNORE_CASE)
+    private val SECRET = Regex("""\b(otp|code|pin|passcode|password|cvv|verification|heslo|k[oó]d|overovac[ií])\b|कोड|ओटीपी""", RegexOption.IGNORE_CASE)
 
     /** What the AI may see of a text: no card numbers, no one-time codes. */
     fun redact(text: String): String {

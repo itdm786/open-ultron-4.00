@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { errorText, saveQr } from '../lib/brain';
 import { onPhone } from '../lib/phone';
+import { tr } from '../lib/ui';
 import type { Bill } from '../lib/supportStats';
 
 // Tips: UPI in India, USDT (ERC-20) everywhere else. No link that opens a UPI app: PhonePe declines payments to a person that start from one.
@@ -28,68 +29,68 @@ export function SupportBill({ bill, onClose, children }: { bill: Bill; onClose: 
     return () => clearInterval(id);
   }, []);
   const tip = way.tips[pick] ? way.sign + way.tips[pick] : ''; // '' = any amount
-  const type = tip ? `type ${tip}` : 'type any amount: every tip helps';
+  const type = tip ? tr('type {tip}', { tip }) : tr('type any amount: every tip helps');
   const row = ([name, n]: [string, string]) => (
     <div key={name}>
-      <dt>{name}</dt>
+      <dt>{tr(name)}</dt>
       <dd>{n}</dd>
     </div>
   );
   return (
     <div className="jv-scrim jv-tour-scrim" onClick={onClose}>
-      <section className="jv-panel jv-bill" role="dialog" aria-modal="true" aria-label="Support Ultron" onClick={(e) => e.stopPropagation()}>
-        <button className="jv-icon jv-bill-x" onClick={onClose} aria-label="Close" autoFocus>
+      <section className="jv-panel jv-bill" role="dialog" aria-modal="true" aria-label={tr('Support Ultron')} onClick={(e) => e.stopPropagation()}>
+        <button className="jv-icon jv-bill-x" onClick={onClose} aria-label={tr('Close')} autoFocus>
           <X size={18} />
         </button>
         <div className="jv-receipt">
           <b>ULTRON</b>
-          <p>Your month with me</p>
+          <p>{tr('Your month with me')}</p>
           {bill.rows.length > 0 && <dl>{bill.rows.map(row)}</dl>}
           <dl>{([['Ads shown', '0'], ['Your data sold', '0']] as [string, string][]).map(row)}</dl>
           <dl className="jv-owe">{row(['YOU OWE', `${way.sign}0`])}</dl>
-          <p>Tip: up to you</p>
+          <p>{tr('Tip: up to you')}</p>
         </div>
         <div className="jv-bill-ask">
-          <h2>Your bill is zero. It always will be.</h2>
-          <p>One person builds me. If this month was worth something to you, leave a tip.</p>
-          <div className="jv-tips" role="group" aria-label="Tip">
+          <h2>{tr('Your bill is zero. It always will be.')}</h2>
+          <p>{tr('One person builds me. If this month was worth something to you, leave a tip.')}</p>
+          <div className="jv-tips" role="group" aria-label={tr('Tip')}>
             {way.tips.map((n, i) => (
               <button key={i} aria-pressed={i === pick} aria-label={`${way.sign}${n}, ${FOR[i] || way.cups[0]}`} onClick={() => (setPick(i === pick ? -1 : i), setSaid(''))}>
                 {way.sign}
                 {n}
-                <small>{FOR[i] || way.cups[cup % way.cups.length]}</small>
+                <small>{tr(FOR[i] || way.cups[cup % way.cups.length])}</small>
               </button>
             ))}
           </div>
           <div className="jv-pay">
-            <img src={way.qr} alt={way.alt} />
+            <img src={way.qr} alt={tr(way.alt)} />
             <div>
-              <b>Made by Nitish, in India</b>
+              <b>{tr('Made by Nitish, in India')}</b>
               <p role="status">
                 {said ||
                   (by === 'usdt'
-                    ? `Send ${way.tips[pick] ?? 'any amount of'} USDT on the Ethereum (ERC-20) network.`
+                    ? tr('Send {amount} USDT on the Ethereum (ERC-20) network.', { amount: way.tips[pick] ?? tr('any amount of') })
                     : onPhone()
-                      ? `Save the QR code, pick it from the gallery in your UPI app, and ${type}.`
-                      : `Scan with any UPI app and ${type}.`)}
+                      ? tr('Save the QR code, pick it from the gallery in your UPI app, and {type}.', { type })
+                      : tr('Scan with any UPI app and {type}.', { type }))}
               </p>
               {by === 'upi' && onPhone() && (
-                <button className="jv-reset jv-go" onClick={() => void saveQr().then(() => setSaid(`Saved to your gallery. In your UPI app, ${type}.`)).catch((e) => setSaid(errorText(e)))}>
-                  Download QR
+                <button className="jv-reset jv-go" onClick={() => void saveQr().then(() => setSaid(tr('Saved to your gallery. In your UPI app, {type}.', { type }))).catch((e) => setSaid(errorText(e)))}>
+                  {tr('Download QR')}
                 </button>
               )}
               <button className="jv-reset" onClick={() => void navigator.clipboard.writeText(way.id).then(() => setSaid(`Copied: ${way.id}`)).catch(() => setSaid(way.id))}>
-                Copy {way.idName}
+                {tr('Copy {name}', { name: tr(way.idName) })}
               </button>
               <button className="jv-later" onClick={() => (setBy(by === 'upi' ? 'usdt' : 'upi'), setPick(-1), setSaid(''))}>
-                {way.other}
+                {tr(way.other)}
               </button>
             </div>
           </div>
           <div className="jv-bill-free">
             {children}
             <button className="jv-reset" onClick={onClose}>
-              Not this time
+              {tr('Not this time')}
             </button>
           </div>
         </div>

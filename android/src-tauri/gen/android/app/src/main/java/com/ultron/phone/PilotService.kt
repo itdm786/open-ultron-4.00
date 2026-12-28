@@ -101,9 +101,13 @@ class PilotService : AccessibilityService() {
     private fun hangUp() = calls.toList().forEach { c -> Thread { c.disconnect() }.start() }
 
     /** Does the request, off the main thread. Returns what to tell the user. */
-    fun fly(request: String, routes: List<PilotRoute>): String {
-        if (!claim()) return "I'm already driving. Press STOP first."
-        val said = try { drive(request, routes.toMutableList()) } catch (e: Stopped) { e.message!! } catch (_: Exception) { "Pilot hit a problem, so I stopped." }
+    @Volatile var lang: String = "" // Slovak: "sk-SK" asks Áno/Nie in Slovak
+    private val sk get() = lang == "sk-SK"
+
+    fun fly(request: String, routes: List<PilotRoute>, lang: String = ""): String {
+        this.lang = lang
+        if (!claim()) return if (sk) "Už riadim. Najprv stlač STOP." else "I'm already driving. Press STOP first."
+        val said = try { drive(request, routes.toMutableList()) } catch (e: Stopped) { e.message!! } catch (_: Exception) { if (sk) "Pilot narazil na problém, tak som zastavil." else "Pilot hit a problem, so I stopped." }
         return finish(said)
     }
 
@@ -154,7 +158,8 @@ class PilotService : AccessibilityService() {
     private var pointedAt = 0L
 
     /** Watches you do [name] once. The steps (none if it didn't work out), and what to tell you. */
-    fun learn(name: String): Pair<List<Act>, String> {
+    fun learn(name: String, lang: String = ""): Pair<List<Act>, String> {
+        this.lang = lang
         if (!claim()) return emptyList<Act>() to "I'm already driving. Press STOP first."
         taught.clear()
         val ready = CountDownLatch(1)
@@ -457,7 +462,8 @@ class PilotService : AccessibilityService() {
     private fun add(key: String) = try { note(Act("press", front(), text = key)) } catch (why: Stopped) { halt(why.message!!) }
 
     /** Does the steps of [name] again. Stops at the first thing that isn't where it was: it never guesses. */
-    fun replay(name: String, steps: List<Act>): String {
+    fun replay(name: String, steps: List<Act>, lang: String = ""): String {
+        this.lang = lang
         if (!claim()) return "I'm already driving. Press STOP first."
         var at = 0
         val said = try {
@@ -793,7 +799,9 @@ class PilotService : AccessibilityService() {
         val label = own(n).ifEmpty { inside(n) } // as it reads now, not as it did before
         val drafted = screen.items.any { it.node.isEditable && it.node.refresh() && !it.node.isShowingHintText && !it.node.text.isNullOrBlank() && !PilotRules.enterIsSafe(it.label, codeName(it.node)) }
         if (!n.isEditable && PilotRules.risky(label, codeName(n), drafted)) {
-            if (!yes("Tap \"${label.ifEmpty { "a button with no name" }}\" in ${appName(item.pkg)}?${if (item.near.isEmpty()) "" else " It's next to \"${item.near.replace("\n", ", ")}\"."}")) throw Stopped("Okay, I didn't do it.")
+            val ask = if (sk) "Ťuknúť na \"${label.ifEmpty { "tlačidlo bez názvu" }}\" v ${appName(item.pkg)}?${if (item.near.isEmpty()) "" else " Je vedľa \"${item.near.replace("\n", ", ")}\"."}"
+                else "Tap \"${label.ifEmpty { "a button with no name" }}\" in ${appName(item.pkg)}?${if (item.near.isEmpty()) "" else " It's next to \"${item.near.replace("\n", ", ")}\"."}"
+            if (!yes(ask)) throw Stopped(if (sk) "Dobre, neurobil som to." else "Okay, I didn't do it.")
             // A list reuses its rows: after your Yes, this must still be the one I asked about.
             if (item.near.isNotEmpty() && readOnce().items.none { it.node == n && it.near == item.near }) throw Stopped("The screen changed while I asked, so I didn't tap.")
         }
@@ -812,8 +820,11 @@ class PilotService : AccessibilityService() {
         val f = findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return "no field is selected"
         guard(f.packageName?.toString() ?: "")
         if (f.isPassword) throw Stopped("That's a password box. Please finish it yourself.")
-        if (!PilotRules.enterIsSafe(own(f), codeName(f)) && !yes("Press Enter in ${appName(f.packageName.toString())}? It may send this."))
-            throw Stopped("Okay, I didn't send it.")
+        if (!PilotRules.enterIsSafe(own(f), codeName(f)) && !yes(
+                if (sk) "Stlačiť Enter v ${appName(f.packageName.toString())}? Môže to odoslať."
+                else "Press Enter in ${appName(f.packageName.toString())}? It may send this."
+            ))
+            throw Stopped(if (sk) "Dobre, neodoslal som to." else "Okay, I didn't send it.")
         return if (f.refresh() && f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) "ok" else "Enter didn't work"
     }
 
@@ -930,9 +941,9 @@ class PilotService : AccessibilityService() {
         return said ?: throw Stopped(PilotRules.silent(refused))
     }
 
-    /** Your yes, on Ultron's own bar. No answer in 30 seconds means no. */
+    /** Your yes, on Ultron's own bar. No answer in 30 seconds means no. Slovak: Áno/Nie. */
     private fun yes(question: String): Boolean {
-        show(question, listOf("No", "Yes"))
+        show(question, if (sk) listOf("Nie", "Áno") else listOf("No", "Yes"))
         val ok = answers.poll(30, TimeUnit.SECONDS) == true
         check()
         return ok
@@ -940,7 +951,7 @@ class PilotService : AccessibilityService() {
 
     // -------------------------------------------------------------- the bar
     @SuppressLint("SetTextI18n")
-    private fun show(text: String, buttons: List<String>?, tapped: (String) -> Unit = { if (it == "STOP") halt("You pressed STOP, so I stopped.") else answers.offer(it == "Yes") }) { main.post {
+    private fun show(text: String, buttons: List<String>?, tapped: (String) -> Unit = { if (it == "STOP") halt("You pressed STOP, so I stopped.") else answers.offer(it == "Yes" || it == "Áno") }) { main.post {
         if (BuildConfig.DEBUG) android.util.Log.d("UltronPilot", "BAR $text")
         val d = resources.displayMetrics.density
         fun px(v: Int) = (v * d).toInt()

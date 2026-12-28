@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr } from '../../lib/ui';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { TokenUsage, MessageTelemetry } from '../../types';
 
@@ -20,7 +21,7 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
   // produced the answer) and label the response with the mode instead.
   const parts: string[] = [];
   if (isResearch) {
-    parts.push('Deep Research');
+    parts.push(tr("Deep Research"));
   } else {
     if (telemetry?.engine) parts.push(telemetry.engine);
     if (telemetry?.model_id) parts.push(telemetry.model_id);
@@ -40,10 +41,10 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
   // Build expanded rows
   const rows: Array<{ label: string; value: string; color?: string }> = [];
   if (isResearch) {
-    rows.push({ label: 'Mode', value: 'Deep Research' });
+    rows.push({ label: tr("Mode"), value: 'Deep Research' });
   } else if (telemetry?.engine) {
     const modelDetail = telemetry.model_id || '';
-    rows.push({ label: 'Engine', value: `${telemetry.engine}${modelDetail ? ` (${modelDetail})` : ''}` });
+    rows.push({ label: tr("Engine"), value: `${telemetry.engine}${modelDetail ? ` (${modelDetail})` : ''}` });
   }
   if (usage) {
     const tokenParts = [`${usage.completion_tokens} generated`, `${usage.prompt_tokens} prompt`];
@@ -58,25 +59,25 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
         tokenParts.push(`~${thinking} thinking`);
       }
     }
-    rows.push({ label: 'Tokens', value: tokenParts.join(' \u00B7 ') });
+    rows.push({ label: tr("Tokens"), value: tokenParts.join(' \u00B7 ') });
   }
   if (telemetry?.complexity_tier) {
     rows.push({
-      label: 'Complexity',
+      label: tr("Complexity"),
       value: `${telemetry.complexity_tier} (${telemetry.complexity_score?.toFixed(2)})`,
     });
   }
   if (telemetry?.suggested_max_tokens) {
-    rows.push({ label: 'Token budget', value: `${telemetry.suggested_max_tokens}` });
+    rows.push({ label: tr("Token budget"), value: `${telemetry.suggested_max_tokens}` });
   }
   if (telemetry?.tokens_per_sec) {
-    rows.push({ label: 'Speed', value: `${Math.round(telemetry.tokens_per_sec)} tok/s` });
+    rows.push({ label: tr("Speed"), value: `${Math.round(telemetry.tokens_per_sec)} tok/s` });
   }
   if (telemetry?.ttft_ms != null || telemetry?.total_ms != null) {
     const latencyParts: string[] = [];
     if (telemetry.ttft_ms != null) latencyParts.push(`TTFT ${formatMs(telemetry.ttft_ms)}`);
     if (telemetry.total_ms != null) latencyParts.push(`Total ${formatMs(telemetry.total_ms)}`);
-    rows.push({ label: 'Latency', value: latencyParts.join(' \u00B7 ') });
+    rows.push({ label: tr("Latency"), value: latencyParts.join(' \u00B7 ') });
   }
 
   return (
@@ -108,9 +109,9 @@ export function XRayFooter({ usage, telemetry, isResearch = false }: Props) {
       {expanded && rows.length > 0 && (
         <div
           className="rounded-lg mt-1 px-3 py-2"
-          style={{ background: 'rgba(0, 0, 0, 0.15)' }}
+          style={{ background: tr("rgba(0, 0, 0, 0.15)") }}
         >
-          <div className="grid gap-y-0.5" style={{ gridTemplateColumns: 'auto 1fr', columnGap: '1rem' }}>
+          <div className="grid gap-y-0.5" style={{ gridTemplateColumns: tr("auto 1fr"), columnGap: '1rem' }}>
             {rows.map((row) => (
               <div key={row.label} className="contents">
                 <span className="text-[11px]" style={{ color: 'var(--color-text-tertiary)', fontFamily: 'monospace' }}>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr } from '../../lib/ui';
 import { ChevronDown, ChevronRight, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import type { ToolCallInfo } from '../../types';
 import { serializeToolCallArguments } from '../../lib/tool-call';
@@ -48,7 +49,7 @@ export function ToolCallCard({ toolCall }: Props) {
         border: '1px solid var(--color-border-subtle, var(--color-border))',
         background: 'var(--color-bg-tertiary, var(--color-bg-secondary))',
         fontFamily:
-          'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
+          tr("ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, monospace"),
       }}
     >
       <button

@@ -4,6 +4,7 @@
  * One that fails hands over to the next, which on the PC is OmniRoute's job.
  */
 import { Channel, invoke } from '@tauri-apps/api/core';
+import { tr } from './ui';
 import { withImage, type PhoneLink } from './phone';
 import { clearVaultPcKeys, readVaultPcKeys, writeVaultPcKeys, type VaultPcKeys } from './vault';
 
@@ -247,14 +248,14 @@ export const errorText = (e: unknown): string => String((e as Error)?.message ??
 /** Why it didn't answer, in words that say what to do. */
 export function why(name: string, e: unknown): string {
   const m = errorText(e);
-  if (/^40[13]$/.test(m) || (name === 'Google' && m === '400')) return `${name} didn’t accept the key. Copy it again, or make a new one. A brand-new key can take a minute to start working.`;
-  if (/^4(00|29)$/.test(m) && /^(Claude|OpenAI)$/.test(name)) return `${name} refused. Check that you have enough credits there, then try again.`;
-  if (m === '402') return `${name} says this key is out of credit.`;
-  if (m === '429') return `${name}’s limit is used up for now. Try again later, or add another key.`;
-  if (/^4\d\d$/.test(m)) return `${name} didn’t understand the request (${m}).`;
-  if (/^5\d\d$|slow|Timeout/i.test(m)) return `${name} is busy right now. Try again in a moment.`;
-  if (/fetch|network|UnknownHost|Connect|Socket/i.test(m)) return `${name} can’t be reached. Check your internet.`;
-  return m.startsWith(name) ? m : `${name} didn’t answer (${m}).`;
+  if (/^40[13]$/.test(m) || (name === 'Google' && m === '400')) return tr("{name} didn’t accept the key. Copy it again, or make a new one. A brand-new key can take a minute to start working.", { name });
+  if (/^4(00|29)$/.test(m) && /^(Claude|OpenAI)$/.test(name)) return tr("{name} refused. Check that you have enough credits there, then try again.", { name });
+  if (m === '402') return tr("{name} says this key is out of credit.", { name });
+  if (m === '429') return tr("{name}’s limit is used up for now. Try again later, or add another key.", { name });
+  if (/^4\d\d$/.test(m)) return tr("{name} didn’t understand the request ({code}).", { name, code: m });
+  if (/^5\d\d$|slow|Timeout/i.test(m)) return tr("{name} is busy right now. Try again in a moment.", { name });
+  if (/fetch|network|UnknownHost|Connect|Socket/i.test(m)) return tr("{name} can’t be reached. Check your internet.", { name });
+  return m.startsWith(name) ? m : tr("{name} didn’t answer ({code}).", { name, code: m });
 }
 
 /** Try a new key with a tiny question. Returns '' when it works, else what to do. */

@@ -13,6 +13,14 @@ class CommandAlarmTest {
         assertEquals(0 to 10, alarmFor(at(23, 50, 0), 20 * 60)) // past midnight
     }
 
+    @Test fun slovakClockAndSpan() {
+        assertEquals("7:05", CommandPlugin.clockSk(7, 5))
+        assertEquals("19:30", CommandPlugin.clockSk(19, 30))
+        assertEquals("1 minúta", CommandPlugin.spanSk(60))
+        assertEquals("10 minút", CommandPlugin.spanSk(600))
+        assertEquals("2 hodiny 5 minút", CommandPlugin.spanSk(7500))
+    }
+
     @Test fun someTimersNoAlarmCanStandInFor() {
         assertEquals(null, alarmFor(at(4, 37, 0), 30)) // under a minute
         assertEquals(null, alarmFor(at(4, 37, 30), 86_400)) // would ring today, not tomorrow

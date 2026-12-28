@@ -74,10 +74,14 @@ _DEFAULTS = {
     "pause_s": 1.1,
 }
 _HALLUCINATION = re.compile(
-    r"^\W*(thank you|thanks for watching|you|bye|\.+|okay)\W*$", re.I
+    r"^\W*(thank you|thanks for watching|you|bye|\.+|okay|"
+    r"ďakujem za sledovanie|dakujem za sledovanie|titulky.*)\W*$",
+    re.I,
 )
 _STOP = re.compile(
-    r"^\W*(stop|wait|enough|quiet|shut up|cancel|ruko|bas|chup)\b\W*$", re.I
+    r"^\W*(stop|wait|enough|quiet|shut up|cancel|ruko|bas|chup|"
+    r"zastav|zruš|zrus|ticho|počkaj|pockaj|dosť|dost)\b\W*$",
+    re.I,
 )
 # ponytail: speech-to-text spellings of "Ultron"; add more here if it misses you.
 _ULTRON = r"(ultron|ultrons|iron ?tron|iron throne|ultran|ultrin|altron|alltron|all tron|ul tron|ultra on|ultraon|old ron|ultrón)"
@@ -86,6 +90,18 @@ _WAKE_ANY = re.compile(
     r"\b" + _ULTRON + r"\b", re.I
 )  # detection: "Ultron" anywhere in the burst
 _STT_HINTS = "Ultron, bug bounty, recon, scope, findings, Telegram, Gmail, calendar, reminder, YouTube, Chrome."
+_STT_HINTS_SK = (
+    "Ultron, Telegram, Gmail, kalendár, pripomienka, YouTube, Chrome, "
+    "počasie, správy, hlasitosť, pilot."
+)
+
+
+def _stt_hints() -> str:
+    return _STT_HINTS_SK if _stt_language() == "sk" else _STT_HINTS
+
+
+def _yes_sir() -> str:
+    return "Áno, pane?" if _stt_language() == "sk" else "Yes, sir?"
 _VIRTUAL = re.compile(
     r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter", re.I
 )
@@ -677,7 +693,12 @@ class Brain:
                         pending = pending[m.end() :]
         except Exception as exc:
             log.warning("Brain request failed: %s", exc)
-            full = full or "Sorry sir, I can't reach my brain right now."
+            full = full or (
+                "Prepáčte, pane, momentálne sa neviem spojiť so svojím mozgom."
+                if os.environ.get("ULTRON_REPLY_LANGUAGE", "").strip().lower()
+                in ("slovak", "slovenčina", "slovencina", "sk")
+                else "Sorry sir, I can't reach my brain right now."
+            )
             pending = pending or full
         if gen == self.mouth.gen:
             self.mouth.say(_persona(pending))
@@ -736,7 +757,11 @@ def list_mics() -> list[str]:
 
 # "Learn my voice" opens the voice setup in the window (recording there, never by ear:
 # by ear it learned Ultron's own prompts). The server answers it and "forget my voice".
-_LEARN = re.compile(r"\b(learn|train on|record|set up|remember) my voice\b", re.I)
+_LEARN = re.compile(
+    r"\b(learn|train on|record|set up|remember) my voice\b|"
+    r"\b(nauč sa|nauc sa|zapamätaj si|zapamataj si|nastav) (môj|moj) hlas\b",
+    re.I,
+)
 
 
 class Ears:
@@ -895,7 +920,7 @@ class Ears:
             if not voiced and time.time() - start > 5:
                 self.app.set_state("idle")
                 if wake_word:
-                    self.app.mouth.say("Yes, sir?")
+                    self.app.mouth.say(_yes_sir())
                     self.app.conversing = True
                 return
         audio = np.concatenate(frames).astype(np.float32) / 32768.0
@@ -907,7 +932,7 @@ class Ears:
             language=_stt_language(),
             beam_size=5,
             vad_filter=True,
-            initial_prompt=_STT_HINTS,
+            initial_prompt=_stt_hints(),
             hotwords=os.environ.get("ULTRON_STT_HOTWORDS", "").strip() or None,
         )
         text = " ".join(seg.text for seg in segs).strip()
@@ -915,7 +940,7 @@ class Ears:
         log.info("Heard: %s", text[:200])
         if not text or _HALLUCINATION.match(text):
             if wake_word:
-                self.app.mouth.say("Yes, sir?")
+                self.app.mouth.say(_yes_sir())
                 self.app.conversing = True
             return
         if not owner_voice(audio):

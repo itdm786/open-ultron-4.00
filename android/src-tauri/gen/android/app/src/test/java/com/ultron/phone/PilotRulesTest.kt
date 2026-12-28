@@ -20,7 +20,7 @@ class PilotRulesTest {
     }
 
     @Test fun asksBeforeRiskyTaps() {
-        for (l in listOf("Send", "Buy now", "Delete chat", "Allow", "Pay ₹500", "भेजें")) assertTrue(l, PilotRules.risky(l, ""))
+        for (l in listOf("Send", "Buy now", "Delete chat", "Allow", "Pay ₹500", "भेजें", "Odoslať", "Vymazať chat", "Kúpiť", "Potvrdiť", "Zaplatiť")) assertTrue(l, PilotRules.risky(l, ""))
         for (l in listOf("Try 2 months for ₹0", "Start free trial", "Try it free", "Get Premium for $9.99")) assertTrue(l, PilotRules.risky(l, ""))
         for (l in listOf("Try again", "Get directions", "Start", "Subscriptions", "Headphones ₹1,299")) assertFalse(l, PilotRules.risky(l, ""))
         assertTrue(PilotRules.risky("", "")) // a button with no name at all

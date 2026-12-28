@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { tr } from '../../lib/ui';
 import type React from 'react';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -75,7 +76,7 @@ const styles: Record<string, React.CSSProperties> = {
   container: {
     background: colors.bg,
     color: colors.text,
-    fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    fontFamily: tr("'Inter', 'Segoe UI', system-ui, sans-serif"),
     display: 'flex',
     height: '100%',
     boxSizing: 'border-box',
@@ -117,7 +118,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '10px 16px',
     cursor: 'pointer',
     borderBottom: `1px solid ${colors.border}`,
-    transition: 'background 0.15s',
+    transition: tr("background 0.15s"),
   },
   traceItemSelected: {
     background: colors.surfaceHover,
@@ -125,7 +126,7 @@ const styles: Record<string, React.CSSProperties> = {
   traceItemId: {
     fontSize: 13,
     fontWeight: 600,
-    fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+    fontFamily: tr("'JetBrains Mono', 'Fira Code', monospace"),
     color: colors.accent,
     marginBottom: 3,
   },
@@ -238,7 +239,7 @@ const styles: Record<string, React.CSSProperties> = {
   stepDuration: {
     fontSize: 12,
     color: colors.textMuted,
-    fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+    fontFamily: tr("'JetBrains Mono', 'Fira Code', monospace"),
   },
   stepDetails: {
     fontSize: 12,
@@ -256,7 +257,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   stepDetailValue: {
     color: colors.text,
-    fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+    fontFamily: tr("'JetBrains Mono', 'Fira Code', monospace"),
     fontSize: 11,
     wordBreak: 'break-all',
   },
@@ -376,7 +377,7 @@ function StepDataView({ data }: { data: TraceStepData }) {
           style={styles.expandButton}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? 'Show less' : `Show ${entries.length - 3} more fields...`}
+          {expanded ? tr("Show less") : `Show ${entries.length - 3} more fields...`}
         </button>
       )}
     </div>
@@ -484,10 +485,10 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
     return (
       <div style={styles.container}>
         <div style={styles.emptyState}>
-          <div style={styles.emptyIcon}>&#x1F50D;</div>
+          <div style={styles.emptyIcon}>{tr("&#x1F50D;")}</div>
           <div style={styles.emptyText}>
-            No traces available.<br />
-            Traces are recorded when queries are processed through the system.
+            {tr("No traces available.")}<br />
+            {tr("Traces are recorded when queries are processed through the system.")}
           </div>
         </div>
       </div>
@@ -499,8 +500,8 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
       {/* Left panel - trace list */}
       <div style={styles.listPanel}>
         <div style={styles.listHeader}>
-          <h2 style={styles.listTitle}>Traces</h2>
-          <p style={styles.listSubtitle}>{traces.length} recent traces</p>
+          <h2 style={styles.listTitle}>{tr("Traces")}</h2>
+          <p style={styles.listSubtitle}>{traces.length} {tr("recent traces")}</p>
         </div>
 
         {error && <div style={styles.errorBanner}>{error}</div>}
@@ -544,39 +545,39 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
       <div style={styles.detailPanel}>
         {!selectedId && (
           <div style={styles.placeholder}>
-            Select a trace from the list to inspect its steps.
+            {tr("Select a trace from the list to inspect its steps.")}
           </div>
         )}
 
         {selectedId && detailLoading && (
-          <div style={styles.placeholder}>Loading trace...</div>
+          <div style={styles.placeholder}>{tr("Loading trace...")}</div>
         )}
 
         {selectedId && !detailLoading && traceDetail && (
           <>
             <div style={styles.detailHeader}>
               <h3 style={styles.detailTitle}>
-                Trace {truncateId(traceDetail.id)}
+                {tr("Trace")} {truncateId(traceDetail.id)}
               </h3>
               <p style={styles.detailQuery}>
-                Query: &quot;{traceDetail.query}&quot;
+                {tr("Query: &quot;")}{traceDetail.query}{tr("&quot;")}
               </p>
               <div style={styles.detailStats}>
                 <span>
-                  Steps:{' '}
+                  {tr("Steps:")}{' '}
                   <span style={styles.detailStatValue}>
                     {traceDetail.steps.length}
                   </span>
                 </span>
                 <span>
-                  Total:{' '}
+                  {tr("Total:")}{' '}
                   <span style={styles.detailStatValue}>
                     {formatDuration(totalDuration)}
                   </span>
                 </span>
                 {traceDetail.created_at && (
                   <span>
-                    Created:{' '}
+                    {tr("Created:")}{' '}
                     <span style={styles.detailStatValue}>
                       {formatTimestamp(traceDetail.created_at)}
                     </span>
@@ -588,7 +589,7 @@ export function TraceDebugger({ apiUrl }: { apiUrl: string }) {
             <div style={styles.detailScroll}>
               {traceDetail.steps.length === 0 ? (
                 <div style={styles.placeholder}>
-                  This trace contains no steps.
+                  {tr("This trace contains no steps.")}
                 </div>
               ) : (
                 <div style={styles.timelineContainer}>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr } from '../../lib/ui';
 import {
   CheckCircle2,
   Circle,
@@ -96,7 +97,7 @@ function FilesystemPanel({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-        Enter the path to your local {displayName} folder.
+        {tr("Enter the path to your local")} {displayName} folder.
       </p>
       <div className="flex gap-2">
         <input
@@ -122,7 +123,7 @@ function FilesystemPanel({
           }}
         >
           {isConnecting ? <Loader2 size={14} className="animate-spin" /> : <FolderOpen size={14} />}
-          Connect
+          {tr("Connect")}
         </button>
       </div>
       <button
@@ -130,7 +131,7 @@ function FilesystemPanel({
         className="text-xs self-start"
         style={{ color: 'var(--color-text-tertiary)' }}
       >
-        Skip for now
+        {tr("Skip for now")}
       </button>
     </div>
   );
@@ -190,7 +191,7 @@ function OAuthPanel({
       {waiting ? (
         <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--color-accent)' }}>
           <Loader2 size={16} className="animate-spin" />
-          Waiting for authorization...
+          {tr("Waiting for authorization...")}
         </div>
       ) : (
         <button
@@ -202,7 +203,7 @@ function OAuthPanel({
           }}
         >
           <ExternalLink size={14} />
-          Connect {displayName}
+          {tr("Connect")} {displayName}
         </button>
       )}
       <button
@@ -210,7 +211,7 @@ function OAuthPanel({
         className="text-xs self-start"
         style={{ color: 'var(--color-text-tertiary)' }}
       >
-        Skip for now
+        {tr("Skip for now")}
       </button>
     </div>
   );
@@ -230,8 +231,7 @@ function LocalPanel({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-        {displayName} reads data directly from your Mac. Make sure the app is installed and
-        Full Disk Access is granted to Ultron in System Settings.
+        {displayName} {tr("reads data directly from your Mac. Make sure the app is installed and Full Disk Access is granted to Ultron in System Settings.")}
       </p>
       <div
         className="px-4 py-3 rounded-lg text-sm"
@@ -240,8 +240,7 @@ function LocalPanel({
           color: 'var(--color-text-secondary)',
         }}
       >
-        <strong>System Settings</strong> → Privacy &amp; Security → Full Disk Access →
-        enable Ultron
+        <strong>{tr("System Settings")}</strong> {tr("→ Privacy &amp; Security → Full Disk Access → enable Ultron")}
       </div>
       <button
         onClick={() => onConnect({})}
@@ -255,14 +254,14 @@ function LocalPanel({
         }}
       >
         {isConnecting && <Loader2 size={14} className="animate-spin" />}
-        Check Access
+        {tr("Check Access")}
       </button>
       <button
         onClick={onSkip}
         className="text-xs self-start"
         style={{ color: 'var(--color-text-tertiary)' }}
       >
-        Skip for now
+        {tr("Skip for now")}
       </button>
     </div>
   );
@@ -354,7 +353,7 @@ function StepByStepPanel({
             color: 'var(--color-accent-purple)', fontSize: 11,
             fontWeight: 600, marginBottom: 4,
           }}>
-            STEP {i + 1}
+            {tr("STEP")} {i + 1}
           </div>
           <div style={{
             color: 'var(--color-text)',
@@ -372,7 +371,7 @@ function StepByStepPanel({
                 textDecoration: 'underline',
               }}
             >
-              {step.urlLabel || 'Open'} &rarr;
+              {step.urlLabel || 'Open'} {tr("&rarr;")}
             </a>
           )}
         </div>
@@ -438,7 +437,7 @@ function StepByStepPanel({
         fontSize: 11, color: 'var(--color-text-secondary)',
         marginBottom: 12, textAlign: 'center',
       }}>
-        Read-only access &middot; No data leaves your device
+        {tr("Read-only access &middot; No data leaves your device")}
       </div>
 
       <div style={{ display: 'flex', gap: 8 }}>
@@ -454,7 +453,7 @@ function StepByStepPanel({
             cursor: 'pointer',
           }}
         >
-          {isConnecting ? 'Connecting...' : `Connect ${connector.display_name}`}
+          {isConnecting ? tr("Connecting...") : `Connect ${connector.display_name}`}
         </button>
         <button
           onClick={onSkip}
@@ -467,7 +466,7 @@ function StepByStepPanel({
             cursor: 'pointer',
           }}
         >
-          Skip
+          {tr("Skip")}
         </button>
       </div>
     </div>
@@ -534,7 +533,7 @@ export function SourceConnectFlow({
       <div className="w-48 shrink-0 flex flex-col gap-1 py-1">
         <p className="text-xs font-semibold uppercase tracking-wider mb-2"
           style={{ color: 'var(--color-text-tertiary)' }}>
-          Sources
+          {tr("Sources")}
         </p>
         {entries.map((entry, idx) => {
           const card = SOURCE_CATALOG.find((c) => c.connector_id === entry.id);
@@ -579,7 +578,7 @@ export function SourceConnectFlow({
               <div className="flex items-center gap-2 text-sm"
                 style={{ color: 'var(--color-accent)' }}>
                 <CheckCircle2 size={18} />
-                Connected
+                {tr("Connected")}
               </div>
             ) : activeCard.steps ? (
               <StepByStepPanel
@@ -618,7 +617,7 @@ export function SourceConnectFlow({
           <div className="flex flex-col items-center justify-center flex-1 gap-3">
             <CheckCircle2 size={32} style={{ color: 'var(--color-accent)' }} />
             <p className="text-base font-semibold" style={{ color: 'var(--color-text)' }}>
-              All sources configured
+              {tr("All sources configured")}
             </p>
           </div>
         )}
@@ -630,7 +629,7 @@ export function SourceConnectFlow({
               className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all"
               style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
             >
-              Continue →
+              {tr("Continue →")}
             </button>
           </div>
         )}

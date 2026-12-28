@@ -23,10 +23,15 @@ PITCH = os.environ.get("ULTRON_PITCH", "-12Hz")
 RATE = os.environ.get("ULTRON_RATE", "-6%")
 # Hindi (Devanagari) read by an English voice comes out mangled: it gets a Hindi voice.
 HINDI_VOICE = os.environ.get("ULTRON_HINDI_VOICE", languages.get("hi")["tts_voice"])
+# Slovak read by an English voice comes out mangled too: it gets a Slovak voice.
+SLOVAK_VOICE = os.environ.get("ULTRON_SLOVAK_VOICE", languages.get("sk")["tts_voice"])
 # Hindi in Latin letters ("haan sir, koi aur baat") too: the model often writes it that
 # way, and the Hindi voice reads it far better (Whisper check: 0.97 vs 0.78 match).
 # ponytail: a word list, not a language model; grow it from what Ultron actually says.
 _HINGLISH = set(languages.get("hi")["latin_words"])
+_SLOVAK_WORDS = set(languages.get("sk")["latin_words"])
+# Slovak diacritics folded to plain letters, so "prosím" matches "prosim".
+_FOLD = str.maketrans("áäčďéíĺľňóôŕšťúýž", "aacdeillnoorstuyz")
 
 
 def is_hindi(text: str) -> bool:
@@ -36,6 +41,21 @@ def is_hindi(text: str) -> bool:
     words = re.findall(r"[a-z]+", text.lower())
     hits = sum(w in _HINGLISH for w in words)
     return hits >= 2 and hits >= 0.25 * len(words)
+
+
+def is_slovak(text: str) -> bool:
+    """Slovak diacritics with a Slovak word, or mostly Slovak words without them.
+
+    One Slovak name in an English sentence doesn't make it Slovak (the frontend
+    isSlovak rule), so a name like Rimavská Sobota keeps the English voice.
+    """
+    words = re.findall(r"[^\W\d_]+", text.lower(), re.UNICODE)
+    if not words:
+        return False
+    hits = sum(w.translate(_FOLD) in _SLOVAK_WORDS for w in words)
+    if re.search(languages.get("sk")["script"], text):
+        return hits >= 1 or len(words) <= 3
+    return hits >= 2 or (hits == 1 and len(words) <= 3)
 
 
 def fx(audio: np.ndarray, sr: int, amount: float | None = None) -> np.ndarray:
@@ -112,7 +132,11 @@ def _synth(text: str, voice: str | None) -> tuple[np.ndarray, int]:
         buf = b""
         async for chunk in edge_tts.Communicate(
             text,
-            HINDI_VOICE if is_hindi(text) else voice or VOICE,
+            HINDI_VOICE
+            if is_hindi(text)
+            else SLOVAK_VOICE
+            if is_slovak(text)
+            else voice or VOICE,
             rate=RATE,
             pitch=PITCH,
         ).stream():
@@ -151,6 +175,10 @@ if __name__ == "__main__":
     assert is_hindi("नमस्ते सर")
     assert not is_hindi("It's 12:26 AM. Your latest email is from GitHub.")
     assert not is_hindi("Open my email and read the latest message to me.")
+    assert is_slovak("Aké je dnes počasie v Bratislave?")
+    assert is_slovak("zapni baterku a nastav hlasitost na 40")
+    assert not is_slovak("Open my email and read the latest message to me.")
+    assert not is_slovak("The news from Rimavská Sobota is in your inbox today.")
     print("ultron fx ok")
     if len(sys.argv) > 1:  # python -m ultron.ultron_voice out.wav "text"
         a, r = synth(

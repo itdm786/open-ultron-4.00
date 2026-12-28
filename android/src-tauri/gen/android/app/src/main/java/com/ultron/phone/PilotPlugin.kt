@@ -26,11 +26,13 @@ class RouteArgs {
 class FlyArgs {
     var request: String = ""
     var routes: Array<RouteArgs> = emptyArray()
+    var lang: String = "" // Slovak: "sk-SK" asks Áno/Nie in Slovak
 }
 
 @InvokeArg
 class LessonArgs {
     var name: String = ""
+    var lang: String = ""
 }
 
 /** Hands the app's requests to PilotService, which Android runs once the user allows it. */
@@ -58,29 +60,31 @@ class PilotPlugin(private val activity: Activity) : Plugin(activity) {
         val routes = args.routes.filter { val u = Uri.parse(it.url); u.scheme == "https" && u.authority in CLOUDS && u.path?.endsWith("/chat/completions") == true }
             .map { PilotRoute(it.url, it.key, JSONObject(it.body)) }
         if (routes.isEmpty() || args.request.isBlank()) return invoke.reject("no AI")
-        work.execute { invoke.resolve(JSObject().apply { put("said", service.fly(args.request, routes)) }) }
+        work.execute { invoke.resolve(JSObject().apply { put("said", service.fly(args.request, routes, args.lang)) }) }
     }
 
     /** Watches you do a task once and keeps it under [LessonArgs.name]. No AI sees any of it. */
     @Command
     fun learn(invoke: Invoke) {
-        val name = invoke.parseArgs(LessonArgs::class.java).name.trim().take(60)
+        val lessonArgs = invoke.parseArgs(LessonArgs::class.java)
+        val name = lessonArgs.name.trim().take(60)
         val service = PilotService.on ?: return invoke.reject("off")
         if (name.isEmpty()) return invoke.reject("no name")
         work.execute {
-            val (steps, said) = service.learn(name)
+            val (steps, said) = service.learn(name, lessonArgs.lang)
             val saved = steps.isEmpty() || try { lessons.put(name, steps); true } catch (_: Exception) { false }
-            invoke.resolve(JSObject().apply { put("said", if (saved) said else "I couldn't save that. Is the phone's storage full?") })
+            invoke.resolve(JSObject().apply { put("said", if (saved) said else if (lessonArgs.lang == "sk-SK") "Nepodarilo sa mi to uložiť. Je úložisko telefónu plné?" else "I couldn't save that. Is the phone's storage full?") })
         }
     }
 
     /** Does a task you taught again, step by step, without an AI. */
     @Command
     fun replay(invoke: Invoke) {
-        val name = invoke.parseArgs(LessonArgs::class.java).name
+        val lessonArgs = invoke.parseArgs(LessonArgs::class.java)
+        val name = lessonArgs.name
         val service = PilotService.on ?: return invoke.reject("off")
         val steps = lessons.all()[name] ?: return invoke.reject("not taught")
-        work.execute { invoke.resolve(JSObject().apply { put("said", service.replay(name, steps)) }) }
+        work.execute { invoke.resolve(JSObject().apply { put("said", service.replay(name, steps, lessonArgs.lang)) }) }
     }
 
     @Command

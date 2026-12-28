@@ -182,14 +182,17 @@ LOCAL_MODEL = os.environ.get("OMNIROUTE_LOCAL_FALLBACK", "qwen3.5:2b")
 _YES = re.compile(
     rf"^\s*({languages.phrases('yes')})\b[\s.!,]*"
     # Up to two polite words, so "yes, please, Ultron" is long enough for Voice ID.
-    r"((please|sir|ultron)[\s.!,]*){0,2}$",
+    r"((please|sir|ultron|prosím|prosim|pane)[\s.!,]*){0,2}$",
     re.I,
 )
 _NO = re.compile(rf"^\s*({languages.phrases('no')})\b", re.I)
 _YES_AND = re.compile(rf"^\s*({languages.phrases('yes_and')})\b[\s,.!]*(.*)$", re.I)
-_YES_FILLER = set("the it that this please now app ultron sir and".split())
+_YES_FILLER = set(
+    "the it that this please now app ultron sir and to tu prosím prosim teraz hneď hned".split()
+)
 _UNSURE = set(
-    "no not don dont cancel stop wait but instead keep nahi mat nao nein nicht non".split()
+    "no not don dont cancel stop wait but instead keep nahi mat nao nein nicht non "
+    "nie nikdy neposielaj zruš zrus zastav nechcem".split()
 )
 
 
@@ -742,12 +745,19 @@ def _bugbounty_enabled() -> bool:
 
 
 def _guard_prompt() -> str:
+    reply_language = os.environ.get("ULTRON_REPLY_LANGUAGE", "").strip()
+    language = (
+        f" Always reply in {reply_language}, whatever language the request is in."
+        if reply_language
+        else ""
+    )
     return (
         _GUARD_INTRO
         + (_GUARD_DESKTOP if desktop_control_enabled() else "")
         + _GUARD_CORE_TOOLS
         + (_GUARD_BUGBOUNTY if _bugbounty_enabled() else "")
         + _GUARD_OUTRO
+        + language
     )
 
 
@@ -1580,7 +1590,7 @@ _TEXT_CALL_START = re.compile(r"<(tool_call|function=)")
 # word on a GTX 1650), so plain pattern matching is the fast path. Patterns are
 # anchored to the whole sentence: anything longer or compound goes to the cloud.
 _FILLER = re.compile(
-    r"^\W*((hey|ok|okay)\s+)?(ultron\W+)?(please\s+|can you\s+|could you\s+)?|\W*(please|ultron|sir)?\W*$",
+    r"^\W*((hey|ok|okay|ahoj)\s+)?(ultron\W+)?(please\s+|can you\s+|could you\s+|prosím\s+|prosim\s+|môžeš\s+|mozes\s+)?|\W*(please|ultron|sir|prosím|prosim)?\W*$",
     re.I,
 )
 _N = r"(\d{1,3})\s*(%|percent)?"
@@ -1964,6 +1974,130 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
     ),
     (
         re.compile(r"(open|launch|start) ([a-z][a-z ]{1,30})", re.I),
+        lambda m: ("open_app", {"name": m.group(2).strip()}),
+    ),
+    # Slovak instant commands (with or without diacritics), additive: the English
+    # patterns above are unchanged. Anything longer still goes to the model.
+    (
+        re.compile(
+            r"(prosím |prosim )?(vypni|zavri|ukonči|ukonci|zastav) (režim |rezim )?pilot(a| mode)?( prosím| prosim)?[.!]?",
+            re.I,
+        ),
+        lambda m: _pilot(False),
+    ),
+    (
+        re.compile(
+            r"(prosím |prosim )?(zapni|otvor|spusti|zapnúť|zapnut)? ?(režim |rezim )?pilot(a| mode)?( prosím| prosim)?[.!]?",
+            re.I,
+        ),
+        lambda m: _pilot(True),
+    ),
+    (
+        re.compile(
+            r"(vypni|zavri|ukonči|ukonci) (režim |rezim )?(vízie|vizie|víziu|viziu|kamery|kameru|kamera|video)( prosím| prosim)?[.!]?",
+            re.I,
+        ),
+        lambda m: _vision(False),
+    ),
+    (
+        re.compile(
+            r"(zapni|otvor|spusti) (režim |rezim )?(vízie|vizie|víziu|viziu|kamery|kameru|kamera|video)( prosím| prosim)?[.!]?",
+            re.I,
+        ),
+        lambda m: _vision(True),
+    ),
+    (
+        re.compile(r"(zabudni|vymaž|vymaz|zmaž|zmaz) (môj|moj) hlas( prosím| prosim)?[.!]?", re.I),
+        lambda m: _forget_voice(),
+    ),
+    (
+        re.compile(
+            r"(nauč sa|nauc sa|zapamätaj si|zapamataj si|nastav) (môj|moj) hlas( prosím| prosim)?[.!]?",
+            re.I,
+        ),
+        lambda m: _voice_setup(),
+    ),
+    (
+        re.compile(r"(reštartuj sa|restartuj sa|reštartuj|restartuj)( prosím| prosim)?", re.I),
+        lambda m: _restart(),
+    ),
+    (
+        re.compile(
+            r"(koľko|kolko) je (teraz )?hodín|(koľko|kolko) je hodin|aký je čas|aky je cas",
+            re.I,
+        ),
+        lambda m: f"Je {datetime.now():%H:%M}.",
+    ),
+    (
+        re.compile(r"(aký|aky) je (dnes )?(dátum|datum|deň|den)( dnes)?", re.I),
+        lambda m: f"Dnes je {datetime.now():%d.%m.%Y}.",
+    ),
+    (
+        re.compile(rf"(nastav )?(hlasitosť|hlasitost)( na| na úroveň| na uroven)? {_N}", re.I),
+        lambda m: ("media_control", {"action": "set_volume", "level": int(m.group(4))}),
+    ),
+    (
+        re.compile(
+            r"(hlasitosť|hlasitost) (hore|dole|vyššie|vyssie|nižšie|nizsie)|"
+            r"(zvýš|zvys|pridaj) (hlasitosť|hlasitost)|(zníž|zniz|uber) (hlasitosť|hlasitost)|"
+            r"(hlasnejšie|hlasnejsie|tichšie|tichsie)",
+            re.I,
+        ),
+        lambda m: (
+            "media_control",
+            {
+                "action": "volume_down"
+                if re.search(r"dole|nižšie|nizsie|zníž|zniz|uber|tichšie|tichsie", m.group(0), re.I)
+                else "volume_up"
+            },
+        ),
+    ),
+    (
+        re.compile(r"(od)?(stíš|stis|vypni zvuk|zapni zvuk)( zvuk)?", re.I),
+        lambda m: ("media_control", {"action": "mute"}),
+    ),
+    (
+        re.compile(
+            r"(pauza|pozastav|pusti|pokračuj|pokracuj|hraj)( hudbu| skladbu| pesničku| pesnicku| video)?( znova)?",
+            re.I,
+        ),
+        lambda m: ("media_control", {"action": "play_pause"}),
+    ),
+    (
+        re.compile(r"(posuň|posun|choď|chod)( stránku| stranku)? (dole|hore)( trochu)?", re.I),
+        lambda m: (
+            "desktop_keys",
+            {
+                "keys": "pagedown" if m.group(3).lower() == "dole" else "pageup",
+                "app": "Edge",
+            },
+        ),
+    ),
+    (
+        re.compile(r"(ďalšia|dalsia|ďalšiu|dalsiu)( skladba| pesnička| pesnicka)?|preskoč( skladbu| pesničku)?|preskoc( skladbu| pesnicku)?", re.I),
+        lambda m: ("media_control", {"action": "next"}),
+    ),
+    (
+        re.compile(r"(predchádzajúca|predchadzajuca|predošlá|predosla)( skladba| pesnička| pesnicka)?", re.I),
+        lambda m: ("media_control", {"action": "previous"}),
+    ),
+    (
+        re.compile(rf"(nastav )?(jas|svetlosť|svetlost)( obrazovky)?( na)? {_N}", re.I),
+        lambda m: ("set_brightness", {"level": int(m.group(5))}),
+    ),
+    (
+        re.compile(r"zamkni (počítač|pocitac|obrazovku|pc)", re.I),
+        lambda m: ("lock_pc", {}),
+    ),
+    (
+        re.compile(
+            r"(čo|co) je na (mojej |tejto )?obrazovke|ukáž( mi)? obrazovku|ukaz( mi)? obrazovku|pozri( sa)? na obrazovku",
+            re.I,
+        ),
+        lambda m: ("read_screen", {"question": "What is on this screen?"}),
+    ),
+    (
+        re.compile(r"(otvor|spusti|zapni) ([a-záčďéíľňóšťúýž][a-záčďéíľňóšťúýž ]{1,30})", re.I),
         lambda m: ("open_app", {"name": m.group(2).strip()}),
     ),
 ]

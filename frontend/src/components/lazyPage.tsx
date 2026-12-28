@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react';
+import { tr } from '../lib/ui';
 import { useLocation } from 'react-router';
 
 const RELOADED = 'ultron-reloaded';
@@ -43,7 +44,7 @@ export function lazyPage(load: () => Promise<ComponentType>): ComponentType {
     if (state !== 'failed') return null;
     return (
       <p role="alert" className="m-auto p-8 text-sm text-center" style={{ color: 'var(--color-text-secondary)' }}>
-        This page couldn’t be loaded. Check that Ultron is running, then open it again.
+        {tr("This page couldn’t be loaded. Check that Ultron is running, then open it again.")}
       </p>
     );
   };

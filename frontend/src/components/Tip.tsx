@@ -1,3 +1,4 @@
+import { tr } from '../lib/ui';
 import {
   cloneElement,
   isValidElement,
@@ -78,7 +79,7 @@ export function Tip({
         aria-hidden="true"
         ref={bubble}
       >
-        {text}
+        {tr(text)}
       </span>
     </span>
   );

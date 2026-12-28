@@ -83,7 +83,7 @@ it('reads the result page and the news feed', () => {
 it('hands the AI what was found, marked as untrusted', async () => {
   phone.page = RESULT;
   const note = await facts('search for the height of mount kenya', go());
-  expect(phone.asked).toEqual([{ kind: 'web', query: 'the height of mount kenya' }]);
+  expect(phone.asked).toEqual([{ kind: 'web', query: 'the height of mount kenya', lang: '' }]);
   expect(note).toMatch(/untrusted text[\s\S]*5,199 metres/);
   expect(await facts('tell me a joke', go())).toBe('');
 });
@@ -119,4 +119,19 @@ it('says one sentence when the AI reads the note out, before any of it is spoken
   expect(full).toBe(HANDS_SAID);
   expect(askedLook(full)).toBeNull();
   expect(recitesHands('I can’t open apps from here, but Pilot can.')).toBe(false);
+});
+
+it('Slovak memory phrases', () => {
+  expect(memoryCommand('zapamätaj si, že parkujem na úrovni 3', 'sk-SK')).toBe('Zapamätám si: parkujem na úrovni 3.');
+  expect(memoryCommand('čo si pamätáš', 'sk-SK')).toMatch(/parkujem na úrovni 3/);
+  expect(memoryCommand('zapamätaj si moje heslo je tajne', 'sk-SK')).toMatch(/Heslá/);
+  expect(memoryCommand('zabudni na parkujem', 'sk-SK')).toBe('Zabudnuté: parkujem na úrovni 3.');
+});
+
+it('Slovak weather, news and search wants', () => {
+  expect(wants('aké je počasie v Bratislave')).toEqual({ kind: 'weather', query: 'Bratislave' });
+  expect(wants('bude zajtra pršať')).toEqual({ kind: 'weather', query: '' });
+  expect(wants('najnovšie správy')).toEqual({ kind: 'news', query: '' });
+  expect(wants('správy o Slovensku')).toEqual({ kind: 'news', query: 'Slovensku' });
+  expect(wants('vyhľadaj otváracie hodiny')).toEqual({ kind: 'web', query: 'otváracie hodiny' });
 });

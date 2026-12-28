@@ -102,3 +102,20 @@ it('starts empty when what was kept is broken', async () => {
   kept.set('ultron.phone.routines', '[{"say":"x"},5,null]');
   expect(await routineCommand('my routines')).toMatch(/no routines yet/);
 });
+
+it('Slovak routines: saves, runs, lists and deletes in Slovak', async () => {
+  expect(await routineCommand('keď poviem filmový čas, hlasitosť 40 a zapni baterku', () => true, 'sk-SK')).toMatch(/^Uložené\./);
+  expect(routines()).toEqual([{ say: 'filmový čas', steps: ['hlasitosť 40', 'zapni baterku'] }]);
+  expect(await routineCommand('filmovy cas', () => true, 'sk-SK')).toBe('volume. torch.');
+  expect(actions()).toEqual(['volume', 'torch']);
+  expect(await routineCommand('aké mám rutiny', () => true, 'sk-SK')).toMatch(/jednu rutinu/);
+  expect(await routineCommand('čo robí filmový čas', () => true, 'sk-SK')).toMatch(/urobí toto/);
+  expect(await routineCommand('zmaž rutinu filmový čas', () => true, 'sk-SK')).toMatch(/zmazaná/);
+  expect(routines()).toEqual([]);
+});
+
+it('Slovak moment routine waits for "som doma"', async () => {
+  await routineCommand('keď prídem domov, zapni baterku', () => true, 'sk-SK');
+  expect(routines()).toEqual([{ say: 'som doma', steps: ['zapni baterku'] }]);
+  expect(await routineCommand('som doma', () => true, 'sk-SK')).toBe('torch.');
+});

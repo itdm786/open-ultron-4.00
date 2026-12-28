@@ -41,7 +41,18 @@ it('hands the task to the phone, and STOP too', async () => {
   const said = runTask({ do: 'replay', name: 'send my report' }, [], stop.signal);
   stop.abort();
   expect(await said).toBe('Done: send my report.');
-  expect(native.calls).toEqual([['plugin:ultronpilot|replay', { name: 'send my report' }], ['plugin:ultronpilot|halt', undefined]]);
+  expect(native.calls).toEqual([['plugin:ultronpilot|replay', { name: 'send my report', lang: '' }], ['plugin:ultronpilot|halt', undefined]]);
   native.fail = 'off';
   expect(await runTask({ do: 'replay', name: 'x' }, [], new AbortController().signal)).toContain('switched off');
+});
+
+it('Slovak teach phrases', async () => {
+  expect(parseTask('Nauč sa zapnúť tmavý režim', [])).toEqual({ do: 'learn', name: 'zapnúť tmavý režim' });
+  expect(parseTask('ukážem ti ako poslať správu', [])).toEqual({ do: 'learn', name: 'poslať správu' });
+  const sk = ['zapnúť tmavý režim'];
+  expect(parseTask('zapnut tmavy rezim', sk)).toEqual({ do: 'replay', name: 'zapnúť tmavý režim' });
+  expect(parseTask('urob zapnúť tmavý režim', sk)).toEqual({ do: 'replay', name: 'zapnúť tmavý režim' });
+  expect(parseTask('čo som ťa naučil', sk)).toEqual({ do: 'list' });
+  expect(parseTask('zabudni ako zapnúť tmavý režim', sk)).toEqual({ do: 'unlearn', name: 'zapnúť tmavý režim' });
+  expect(await runTask({ do: 'list' }, [], new AbortController().signal, 'sk-SK')).toMatch(/Zatiaľ nič/);
 });

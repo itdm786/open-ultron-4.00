@@ -1,4 +1,5 @@
 import { useReducer, useState, type FormEvent } from 'react';
+import { tr } from '../lib/ui';
 import { ArrowLeft, Cpu, Download, Loader2, Server, ShieldCheck } from 'lucide-react';
 import {
   resetInferenceSource,
@@ -63,10 +64,10 @@ function SetupFrame({ children }: { children: React.ReactNode }) {
             <Cpu size={32} />
           </div>
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
-            Choose your inference source
+            {tr("Choose your inference source")}
           </h1>
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-            Nothing is installed, started, or downloaded until you confirm a choice.
+            {tr("Nothing is installed, started, or downloaded until you confirm a choice.")}
           </p>
         </div>
         <div
@@ -97,10 +98,10 @@ export function InferenceSourceChooser({
           <Cpu size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
           <span>
             <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-              Local Ollama
+              {tr("Local Ollama")}
             </span>
             <span className="block text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-              Run models on this computer. Requires a separate confirmation before Ollama starts or a model downloads.
+              {tr("Run models on this computer. Requires a separate confirmation before Ollama starts or a model downloads.")}
             </span>
           </span>
         </button>
@@ -113,10 +114,10 @@ export function InferenceSourceChooser({
           <Server size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
           <span>
             <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-              OpenAI-compatible server
+              {tr("OpenAI-compatible server")}
             </span>
             <span className="block text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-              Connect to LM Studio, vLLM, SGLang, llama.cpp, MLX, or another compatible endpoint. Ollama stays off.
+              {tr("Connect to LM Studio, vLLM, SGLang, llama.cpp, MLX, or another compatible endpoint. Ollama stays off.")}
             </span>
           </span>
         </button>
@@ -125,7 +126,7 @@ export function InferenceSourceChooser({
   );
 }
 
-function BackButton({ onClick, label = 'Back', disabled = false }: { onClick: () => void; label?: string; disabled?: boolean }) {
+function BackButton({ onClick, label = tr("Back"), disabled = false }: { onClick: () => void; label?: string; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -159,7 +160,7 @@ export function InferenceRecoveryButton({
         background: 'var(--color-surface)',
       }}
     >
-      {recovering ? 'Stopping setup...' : 'Change inference source'}
+      {recovering ? tr("Stopping setup...") : tr("Change inference source")}
     </button>
   );
 }
@@ -182,10 +183,10 @@ export function OllamaConsent({
         <Download size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
         <div>
           <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--color-text)' }}>
-            Allow local model setup?
+            {tr("Allow local model setup?")}
           </h2>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--color-text-secondary)' }}>
-            Ultron will start Ollama and may download one model selected for this computer. Model downloads can use several gigabytes of disk space and network data.
+            {tr("Ultron will start Ollama and may download one model selected for this computer. Model downloads can use several gigabytes of disk space and network data.")}
           </p>
         </div>
       </div>
@@ -194,7 +195,7 @@ export function OllamaConsent({
         style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-text-secondary)' }}
       >
         <ShieldCheck size={16} className="shrink-0" style={{ color: 'var(--color-accent)' }} />
-        Going back leaves Ollama stopped and does not save this choice.
+        {tr("Going back leaves Ollama stopped and does not save this choice.")}
       </div>
       {error && <SetupError message={error} />}
       <button
@@ -205,7 +206,7 @@ export function OllamaConsent({
         style={{ background: 'var(--color-accent)', color: 'white' }}
       >
         {busy && <Loader2 size={16} className="animate-spin" />}
-        {busy ? 'Starting local setup...' : 'Use Ollama and continue'}
+        {busy ? tr("Starting local setup...") : tr("Use Ollama and continue")}
       </button>
     </SetupFrame>
   );
@@ -262,20 +263,20 @@ export function CustomEndpointSetup({
 
   return (
     <SetupFrame>
-      <BackButton onClick={onCancel} label="Cancel" disabled={busy} />
+      <BackButton onClick={onCancel} label={tr("Cancel")} disabled={busy} />
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div>
           <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--color-text)' }}>
-            Connect your server
+            {tr("Connect your server")}
           </h2>
           <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-            Ultron will connect only after you submit this form. Ollama will not start or download models.
+            {tr("Ultron will connect only after you submit this form. Ollama will not start or download models.")}
           </p>
         </div>
         <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
-          Server URL
+          {tr("Server URL")}
           <input
-            aria-label="Server URL"
+            aria-label={tr("Server URL")}
             type="url"
             required
             value={host}
@@ -285,9 +286,9 @@ export function CustomEndpointSetup({
           />
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
-          Model ID
+          {tr("Model ID")}
           <input
-            aria-label="Model ID"
+            aria-label={tr("Model ID")}
             type="text"
             required
             value={model}
@@ -298,25 +299,25 @@ export function CustomEndpointSetup({
           />
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
-          Server type
+          {tr("Server type")}
           <select
-            aria-label="Server type"
+            aria-label={tr("Server type")}
             value={engine}
             onChange={(event) => setEngine(event.target.value)}
             className="block w-full mt-1.5 px-3 py-2 rounded-lg text-sm outline-none"
             style={fieldStyle}
           >
-            <option value="lmstudio">LM Studio</option>
+            <option value="lmstudio">{tr("LM Studio")}</option>
             <option value="vllm">vLLM</option>
-            <option value="sglang">SGLang</option>
+            <option value="sglang">{tr("SGLang")}</option>
             <option value="llamacpp">llama.cpp</option>
-            <option value="mlx">MLX</option>
+            <option value="mlx">{tr("MLX")}</option>
           </select>
         </label>
         <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
-          API key (optional)
+          {tr("API key (optional)")}
           <input
-            aria-label="API key"
+            aria-label={tr("API key")}
             type="password"
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
@@ -333,7 +334,7 @@ export function CustomEndpointSetup({
           style={{ background: 'var(--color-accent)', color: 'white' }}
         >
           {busy && <Loader2 size={16} className="animate-spin" />}
-          {busy ? 'Connecting...' : 'Save and connect'}
+          {busy ? tr("Connecting...") : tr("Save and connect")}
         </button>
       </form>
     </SetupFrame>
