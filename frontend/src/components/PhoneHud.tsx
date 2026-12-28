@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { ArrowUp, Camera, Crosshair, GraduationCap, MessageSquareText, Mic, Orbit, PersonStanding, Play, Settings2, Square, Trash2, X } from 'lucide-react';
 import { openKeyPage } from '../lib/brain';
 import { allowPilot } from '../lib/pilot';
+import type { Shared } from '../lib/share';
 import { lessons, unlearn, type Lesson } from '../lib/teach';
+import { ShareCard } from './PhoneShare';
 
 /**
  * The phone's face: one living core, one line of large text, one glass dock in thumb
@@ -85,6 +87,8 @@ export function PhoneHud(p: {
   onCore: () => void;
   onDraft: (s: string) => void;
   onAsk: (s: string) => void;
+  shared: Shared | null; // from another app's Share menu
+  onShared: (s: null) => void;
 }) {
   const { phase, log } = p;
   const chatRef = useRef<HTMLDivElement>(null);
@@ -152,7 +156,9 @@ export function PhoneHud(p: {
         </section>
       )}
 
-      {!talked && !p.vision && (
+      {p.shared && !p.vision && <ShareCard shared={p.shared} talked={talked} onAsk={p.onAsk} onClose={() => p.onShared(null)} />}
+
+      {!talked && !p.vision && !p.shared && (
         <div className="ph-ideas">
           <button onClick={p.onVision}><Camera size={16} aria-hidden /> Ask about what you see</button>
           <button onClick={p.onPilot}><Crosshair size={16} aria-hidden /> Pilot: I use your phone for you</button>

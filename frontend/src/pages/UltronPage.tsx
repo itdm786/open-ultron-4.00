@@ -24,6 +24,7 @@ import { LinkQr, PhoneScan } from '../components/PhoneLink';
 import { PhoneSetup, type SetupStep } from '../components/PhoneSetup';
 import { Tip } from '../components/Tip';
 import { answer, cloudNames, errorText, forgetPcKeys, gemmaState, openKeyPage, pcKeys, routes as phoneRoutes, saveQr, warmGemma, why } from '../lib/brain';
+import { readLink, shareNote, takeShared, type Shared } from '../lib/share';
 import { hydrateVault } from '../lib/vault';
 import { parseCommand, runCommand } from '../lib/commands';
 import { routineCommand } from '../lib/routines';
@@ -343,6 +344,9 @@ export function UltronPage() {
   coveredRef.current = covered;
   const visionRef = useRef(false);
   visionRef.current = vision;
+  const [shared, setShared] = useState<Shared | null>(null); // from another app's Share menu
+  const sharedRef = useRef(shared);
+  sharedRef.current = shared;
   const [visionFloat, setVisionFloat] = useState<'none' | 'pip' | 'page' | 'app'>('none');
   const visionMini = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -1107,7 +1111,16 @@ export function UltronPage() {
         { role: 'assistant', content: `I am Ultron, ${s.callMe || 'sir'}, an Artificial Intelligence created by your creator.` },
       ];
       // Away from the PC the phone looks things up itself; linked, the PC's brain does.
-      const looked = onPhone() && !isSynced() ? (visionRef.current ? '' : HANDS_NOTE) + memoryNote() + (await facts(text, abort.signal)) : '';
+      // Something you shared: the phone's own AI answers, also when linked (lib/share.ts).
+      const item = visionRef.current ? null : sharedRef.current;
+      const synced = isSynced() && !item;
+      if (item && !item.asked) {
+        // Its first question: earlier talk is about something else, and a small AI answers from that instead.
+        item.asked = true;
+        historyRef.current = historyRef.current.slice(-1);
+      }
+      const page = item ? await readLink(item) : '';
+      const looked = item ? memoryNote() + shareNote(item, page, 12_000, s.lang) : onPhone() && !synced ? (visionRef.current ? '' : HANDS_NOTE) + memoryNote() + (await facts(text, abort.signal)) : '';
       if (runId !== runIdRef.current) return;
       const language = replyIn(text, s.lang);
       const messages = [{ role: 'system', content: systemPrompt(s) + looked + language }, ...persona, ...historyRef.current.slice(-HISTORY_LIMIT)];
@@ -1136,7 +1149,7 @@ export function UltronPage() {
         });
       };
 
-      let image = (visionRef.current && visionFrame.grab()) || null; // what the camera sees now
+      let image = (visionRef.current && visionFrame.grab()) || item?.image || null; // what the camera sees now
       // A phone's camera takes a moment to start: wait for it rather than answer without looking.
       for (let i = 0; i < 50 && !image && onPhone() && visionRef.current; i++) {
         await new Promise((r) => setTimeout(r, 200));
@@ -1155,7 +1168,7 @@ export function UltronPage() {
         return resume();
       }
       const body = { model: s.model, messages, temperature: 0.6, max_tokens: s.replyStyle === 'short' ? 300 : 900 };
-      const routes: Array<[string, object, HeadersInit]> = !isSynced()
+      const routes: Array<[string, object, HeadersInit]> = !synced
         ? [] // the phone's own brains answer below
         : onPhone()
           ? [[`${hub()}/v1/chat/completions`, { ...body, model: LOCAL_MODEL }, authHeaders()]] // /omni is the PC's dev proxy only
@@ -1169,11 +1182,11 @@ export function UltronPage() {
               ['/v1/chat/completions', { ...body, model: LOCAL_MODEL }, authHeaders()],
             ];
 
-      const alone = isSynced()
+      const alone = synced
         ? []
         : phoneRoutes(loadLink(), pcKeys(), messages, image, (await gemmaState()).state === 'ready', { temperature: body.temperature, max_tokens: body.max_tokens });
       if (runId !== runIdRef.current) return;
-      if (!isSynced() && !alone.length) {
+      if (!synced && !alone.length) {
         historyRef.current.pop();
         say({ role: 'system', text: 'I need a brain first: link your PC, add a free AI key, or use Gemma on this phone.' });
         setSetup('start');
@@ -1212,7 +1225,7 @@ export function UltronPage() {
       // The brain adds live data, Gmail, PC control, memory and reminders,
       // streamed so speech starts on the first sentence. If it fails before
       // answering, we fall back to plain streaming chat below.
-      if (s.model !== LOCAL_MODEL && isSynced()) {
+      if (s.model !== LOCAL_MODEL && synced) {
         try {
           const r = await fetch(hub() + '/v1/ultron/reply/stream', {
             method: 'POST',
@@ -1295,7 +1308,7 @@ export function UltronPage() {
         setLocal(route.name === 'Gemma');
         try {
           // Gemma gets the short rules and no worked example: every word costs it time.
-          const asked = route.name === 'Gemma' ? [{ role: 'system', content: systemPrompt(s, true) + looked + language }, ...historyRef.current.slice(-HISTORY_LIMIT)] : messages;
+          const asked = route.name === 'Gemma' ? [{ role: 'system', content: systemPrompt(s, true) + (item ? shareNote(item, page, 5000, s.lang) : looked) + language }, ...historyRef.current.slice(-HISTORY_LIMIT)] : messages;
           for await (const delta of answer(route, asked, image, abort.signal)) {
             if (runId !== runIdRef.current) return;
             feed(delta);
@@ -1316,7 +1329,7 @@ export function UltronPage() {
         // desktop app) and dropped it: take the misheard line back out, quietly.
         // (Real failures never come back empty: they say sorry or use the local model.)
         historyRef.current.pop();
-        if (!isSynced()) setLog((l) => l.slice(0, -1)); // standalone: keep the note saying why
+        if (!synced) setLog((l) => l.slice(0, -1)); // standalone: keep the note saying why
         else setLog((l) => [...l.slice(0, -2), { role: 'system', text: `Ignored “${text}” (my own voice).` }]);
       }
       speak(pending);
@@ -1564,7 +1577,7 @@ export function UltronPage() {
     window.addEventListener('offline', warm);
     return () => window.removeEventListener('offline', warm);
   }, [link, setup]);
-  const quiet = phase === 'idle' && !flying && !(pilotCard || support || vision || sheet || showSettings || scan || setup);
+  const quiet = phase === 'idle' && !flying && !(pilotCard || support || vision || sheet || showSettings || scan || setup || shared);
   const [news, setNews] = useState<Notes | null>(null); // once after an update
   const updates = useUpdate(quiet && !news);
   useEffect(() => {
@@ -1576,6 +1589,39 @@ export function UltronPage() {
   useBack(onPhone() && (updates.open || showNews || !!pilotCard || support || vision || !!sheet || showSettings || scan || !!setup), () =>
     updates.open ? updates.close() : showNews ? closeNews() : support ? closeSupport() : pilotCard ? setPilotCard(null) : scan ? setScan(false) : setup === 'start' ? closeSetup() : setup ? setSetup('start') : showSettings ? goSettings(pageBefore(settingsPage)) : sheet ? setSheet(null) : setVision(false),
   );
+
+  // Shared from another app: Android brings Ultron to the front, so that is when to look.
+  useEffect(() => {
+    if (!onPhone()) return;
+    const look = () => {
+      if (document.visibilityState !== 'visible') return;
+      const show = (got: Shared | null) => {
+        interrupt();
+        stopEars();
+        go('idle');
+        setVision(false);
+        setFlying(false);
+        setSheet(null);
+        setShowSettings(false);
+        setScan(false);
+        setPilotCard(null);
+        setSupport(false);
+        setSetup(null); // it comes back if there is no AI to answer with
+        setShared(got);
+      };
+      void takeShared().then(
+        (got) => got && show(got),
+        (e) => {
+          show(null); // not the last one's card: its buttons would ask about the wrong thing
+          say({ role: 'system', text: errorText(e) });
+        },
+      );
+    };
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1880,6 +1926,8 @@ export function UltronPage() {
           onCore={onCore}
           onDraft={setDraft}
           onAsk={ask}
+          shared={shared}
+          onShared={setShared}
           orb={<canvas key={`${settings.orb}${orbRun}`} ref={canvasRef} className="jv-canvas" />}
           activity={
             stats?.actions?.length ? (
