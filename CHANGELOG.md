@@ -19,6 +19,9 @@ pause. The first words are spoken sooner.
 **Fixed:** on phones with an older Android System WebView (before 116), every AI key failed
 with "AbortSignal.any is not a function".
 
+**Fixed:** with listening switched off, the desktop app kept the microphone open. It now
+closes it, and opens it again when you switch listening back on.
+
 **Fixed:** quitting the desktop app left its server running, so the next launch attached
 to the old one.
 

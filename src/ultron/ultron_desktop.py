@@ -834,6 +834,10 @@ class Ears:
         voice_id.ensure_model()  # first start: fetch it now, for the voice setup
         while True:
             self.restart.clear()
+            if not self.app.s["listening"]:  # the mic stays closed, not just unheard
+                self.app.set_state("paused")
+                time.sleep(0.25)
+                continue
             dev = pick_mic(self.app.s["mic"])
             try:
                 with sd.InputStream(
@@ -870,9 +874,9 @@ class Ears:
         # The 0.4 s before the trigger: the soft start of "Ul-tron" is under the
         # loudness bar, and Whisper hears nothing without it.
         pre: collections.deque = collections.deque(maxlen=5)
-        while not self.restart.is_set():
+        while s["listening"] and not self.restart.is_set():
             chunk = stream.read(CHUNK)[0][:, 0]
-            if not s["listening"] or self.app.hud_listening:
+            if self.app.hud_listening:
                 self.app.set_state("paused")
                 continue
             level = float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2)))
@@ -940,6 +944,8 @@ class Ears:
         start = last_voice = time.time()
         voiced = bool(frames)
         while time.time() - start < 20:
+            if not s.get("listening", True):  # switched off mid-sentence: drop it
+                return
             chunk = stream.read(CHUNK)[0][:, 0]
             frames.append(chunk)
             if float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2))) > max(
