@@ -25,6 +25,9 @@ to the old one.
 **Morning brief on the phone.** Say "morning brief" for the day, the weather and three
 headlines, without an AI key or a PC. It can also be a step in a routine.
 
+**Fixed:** moving the mouse often didn't stop Pilot. It does now from Pilot's first step on,
+also while the AI is thinking.
+
 **Teach Ultron a task (Android).** Say "let me teach you to ...", do it once in any app,
 and Ultron repeats the same steps whenever you ask, without an AI. It stops when a button
 isn't there any more, asks before sending, buying or deleting, and never learns passwords.

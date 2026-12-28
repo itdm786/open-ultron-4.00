@@ -36,6 +36,7 @@ STATE: dict[str, Any] = {
 }
 ROUNDS = 8  # screens looked at per request
 MOVED_PX = 40  # the user moving the mouse this far stops the run
+_KEEPS_POINTER = {"wait", "press"}  # commands that never move the pointer themselves
 # Through OmniRoute. The default fast model is too weak to drive (it stacked extra
 # presses in tests); this one did 12+30 right every time in ~2 s. Free on NVIDIA.
 MODEL = os.environ.get("ULTRON_PILOT_MODEL", "nvidia/qwen/qwen4-35b-a3b")
@@ -138,7 +139,8 @@ class _Stop:
     def __init__(self) -> None:
         self.why = ""
         self.quiet_until = 0.0  # our own Esc presses don't count
-        self.cursor: tuple[int, int] | None = None
+        self.cursor: tuple[int, int] | None = None  # None: not watching the mouse
+        self._lock = threading.Lock()
         self._done = threading.Event()
         threading.Thread(target=self._watch, daemon=True, name="pilot-esc").start()
 
@@ -160,16 +162,25 @@ class _Stop:
                 if len(presses) >= 2 or away > 0.25:
                     self.why = "You pressed Esc twice, so I stopped."
             was_down, looked = held, now
+            self.moved()
             time.sleep(0.025)
 
-    def mark(self) -> None:  # where our last action left the pointer
-        self.cursor = _cursor_pos()
+    def mark(self) -> None:
+        """Watch the mouse from here: where our last action left the pointer."""
+        with self._lock:
+            self.cursor = _cursor_pos()
+
+    def hold(self) -> None:
+        """Our own action is about to move the pointer: don't watch until mark()."""
+        with self._lock:
+            self.cursor = None
 
     def moved(self) -> bool:
-        if self.cursor and not self.why:
-            x, y = _cursor_pos()
-            if abs(x - self.cursor[0]) + abs(y - self.cursor[1]) > MOVED_PX:
-                self.why = "You moved the mouse, so I stopped."
+        with self._lock:
+            if self.cursor and not self.why:
+                x, y = _cursor_pos()
+                if abs(x - self.cursor[0]) + abs(y - self.cursor[1]) > MOVED_PX:
+                    self.why = "You moved the mouse, so I stopped."
         return bool(self.why)
 
     def close(self) -> None:
@@ -580,6 +591,7 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
     done_lines: list[str] = []
     opened = ""  # an app Pilot just opened: read that window, not whatever is in front
     linger = 2.5  # how long the cursor's last chip stays
+    started = False  # Pilot has acted, so the mouse is watched
 
     def finish(text: str, state: str) -> str:
         _status(state)
@@ -639,6 +651,8 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                 yield finish(result, "done")
                 return
             opened = _opened_name(first[1]) if ok else ""
+            stop.mark()  # that was its first action
+            started = True
         for _ in range(ROUNDS):
             _status("looking")
             _cursor(state="thinking", verb="", label="looking", typed="")
@@ -661,12 +675,13 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                 if step is None:
                     continue
                 cmd, a = step
-                if stop.why:  # Esc twice, any time
+                # Esc twice, any time. The mouse from the first action on: a model that
+                # writes one step at a time spends most of the run thinking.
+                if stop.why or (started and stop.moved()):
                     break
-                if not acted:  # moving the mouse while the model thinks is fine
+                if not acted:  # small nudges don't add up from round to round
                     stop.mark()
-                elif stop.moved():  # but not between Ultron's own actions
-                    break
+                started = True
                 if cmd == "say":
                     yield a["text"] + " "
                     continue
@@ -687,9 +702,12 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     typed="",
                     target=None,
                 )
+                if cmd not in _KEEPS_POINTER:
+                    stop.hold()
                 result = _do(conv, cmd, a, said, stop, run_tool, app)
                 _cursor(state="idle")
-                stop.mark()
+                if cmd not in _KEEPS_POINTER:
+                    stop.mark()
                 done_lines.append(f"{line.strip()} -> {result[:160]}")
                 acted = True
                 if result.startswith("Prepared but NOT done"):

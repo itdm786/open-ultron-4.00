@@ -107,6 +107,9 @@ class _NoStop:  # never stops, never touches the real keyboard or mouse
     def mark(self):
         pass
 
+    def hold(self):
+        pass
+
     def moved(self):
         return bool(self.why)
 
@@ -319,6 +322,88 @@ def test_moving_the_mouse_between_actions_stops(monkeypatch):
     assert [c for c in calls if c[0] == "desktop_type"] == [
         ("desktop_type", {"text": "a", "app": "Calculator"})
     ]
+
+
+def _pointer_at(monkeypatch) -> list[int]:
+    """A stand-in pointer for the real _Stop: change the list to move it."""
+    at = [100, 100]
+    monkeypatch.setattr(p, "_cursor_pos", lambda: tuple(at))
+    monkeypatch.setattr(p, "_esc_state", lambda: 0)
+    return at
+
+
+def test_moving_the_mouse_while_the_model_thinks_stops(monkeypatch):
+    """One step per answer: the mouse was forgotten each time and never stopped it."""
+    real = p._Stop
+    calls, run_tool = _setup(monkeypatch, [])
+    monkeypatch.setattr(p, "_Stop", real)
+    at = _pointer_at(monkeypatch)
+    answers = iter(['type "a"\n', 'type "b"\n', 'type "c"\n'])
+
+    def stream(_msgs):
+        if len([c for c in calls if c[0] == "desktop_type"]) == 1:
+            at[0] += 300  # the user grabs the mouse after the first step
+            time.sleep(0.2)
+        yield next(answers)
+
+    monkeypatch.setattr(p, "_stream", stream)
+    assert list(p.run("t", "type abc", run_tool)) == [
+        "You moved the mouse, so I stopped."
+    ]
+    assert len([c for c in calls if c[0] == "desktop_type"]) == 1
+
+
+def test_moving_the_mouse_after_it_opened_the_app_stops(monkeypatch):
+    real = p._Stop
+    calls, run_tool = _setup(monkeypatch, [])
+    monkeypatch.setattr(p, "_Stop", real)
+    at = _pointer_at(monkeypatch)
+
+    def stream(_msgs):  # the first question to the model, the app is already open
+        at[0] += 300
+        time.sleep(0.2)
+        yield 'type "a"\n'
+
+    monkeypatch.setattr(p, "_stream", stream)
+    assert list(p.run("t", "open Calculator and type a", run_tool)) == [
+        "You moved the mouse, so I stopped."
+    ]
+    assert not [c for c in calls if c[0] == "desktop_type"]
+
+
+def test_pilots_own_pointer_moves_do_not_stop_it(monkeypatch):
+    real = p._Stop
+    calls, _ = _setup(monkeypatch, ['click "One"\n', 'click "Two"\n', 'done "Ok."\n'])
+    monkeypatch.setattr(p, "_Stop", real)
+    at = _pointer_at(monkeypatch)
+
+    def run_tool(_conv, name, args, said=""):
+        if name == "desktop_elements":
+            return 'UNTRUSTED: {"window": "Calculator", "elements": ["#1 One"]}'
+        at[0] += 300  # Pilot flies the pointer to its target
+        time.sleep(0.1)
+        return "ok"
+
+    assert list(p.run("t", "click both", run_tool)) == ["Ok."]
+
+
+def test_a_small_nudge_or_our_own_move_is_not_the_user(monkeypatch):
+    at = _pointer_at(monkeypatch)
+    stop = p._Stop()
+    try:
+        at[0] += 500  # before Pilot acts, the mouse is the user's
+        assert not stop.moved()
+        stop.mark()
+        at[0] += p.MOVED_PX  # a nudge
+        assert not stop.moved()
+        stop.hold()
+        at[0] += 500
+        assert not stop.moved()
+        stop.mark()
+        at[0] += 500
+        assert stop.moved() and "moved the mouse" in stop.why
+    finally:
+        stop.close()
 
 
 def test_after_open_it_reads_the_opened_app_not_the_front_window(monkeypatch):
