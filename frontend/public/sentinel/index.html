@@ -64,7 +64,7 @@ const scene = new THREE.Scene();
 scene.background = (() => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const g = c.getContext('2d'), r = g.createRadialGradient(256, 200, 20, 256, 256, 400);
-  r.addColorStop(0, '#4a0a16'); r.addColorStop(0.5, '#2a050e'); r.addColorStop(1, '#0d0104');
+  r.addColorStop(0, '#2a050a'); r.addColorStop(0.5, '#140206'); r.addColorStop(1, '#040101');
   g.fillStyle = r; g.fillRect(0, 0, 512, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
@@ -74,13 +74,13 @@ camera.position.copy(CAM.base); camera.lookAt(CAM.target);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(512, 910), 0.95, 0.5, 0.26);
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 910), 0.75, 0.45, 0.3);  // softer bloom keeps the red dark instead of washing it pink
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
 const C = {
-  deep: new THREE.Color('#9E001C'), bright: new THREE.Color('#FF1E38'), crimson: new THREE.Color('#B0101E'),
-  white: new THREE.Color('#FFF6CC'), amber: new THREE.Color('#FFA500'), orange: new THREE.Color('#FF3B00'), gold: new THREE.Color('#FFB52E'),
+  deep: new THREE.Color('#5E000E'), bright: new THREE.Color('#B80C16'), crimson: new THREE.Color('#7A0610'), // deep crimson, not pink
+  white: new THREE.Color('#FF9A82'), amber: new THREE.Color('#C8300E'), orange: new THREE.Color('#B82008'), gold: new THREE.Color('#D2401A'),
 };
 
 // uniforms shared by every material that sits on the body
@@ -1363,7 +1363,36 @@ function deformPoint(p) {
 
 // ------------------------------------------------------------------------------------------------ the Ultron window
 const OK_PARENT = (o) => { try { const u = new URL(o); return ['localhost', '127.0.0.1', 'tauri.localhost'].includes(u.hostname) && u.port === location.port; } catch { return false; } };
-addEventListener('message', (e) => { if (OK_PARENT(e.origin) && e.data?.state) setState(e.data.state, 'ultron'); });
+// Settings -> Appearance: the HUD sends its accent and tone. Deep (default) is the dark crimson set;
+// bright is the original, hotter one. Any other accent turns every hue toward it, keeping each colour's
+// saturation and lightness, so the hologram keeps its depth in blue, green or gold.
+const TONES = {
+  deep: { deep: '#5E000E', bright: '#B80C16', crimson: '#7A0610', white: '#FF9A82', amber: '#C8300E', orange: '#B82008', gold: '#D2401A', bloom: [0.75, 0.45, 0.3] },
+  bright: { deep: '#9E001C', bright: '#FF1E38', crimson: '#B0101E', white: '#FFF6CC', amber: '#FFA500', orange: '#FF3B00', gold: '#FFB52E', bloom: [0.95, 0.5, 0.26] },
+};
+let painted = '';
+function recolor(accent, tone) {
+  const key = (tone === 'bright' ? 'bright' : 'deep') + '|' + accent;
+  if (key === painted) return;
+  painted = key;
+  const set = TONES[tone === 'bright' ? 'bright' : 'deep'];
+  const target = new THREE.Color(typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#e8243d');
+  const hsl = {}; target.getHSL(hsl);
+  const red = hsl.s > 0.25 && (hsl.h < 0.06 || hsl.h > 0.94);
+  const turn = red ? 0 : hsl.h - new THREE.Color('#e8243d').getHSL({}).h;
+  for (const name of ['deep', 'bright', 'crimson', 'white', 'amber', 'orange', 'gold']) {
+    const c = new THREE.Color(set[name]);
+    if (turn) { const h = {}; c.getHSL(h); c.setHSL((h.h + turn + 1) % 1, h.s, h.l); }
+    C[name].copy(c);
+  }
+  [bloom.strength, bloom.radius, bloom.threshold] = set.bloom;
+}
+addEventListener('message', (e) => {
+  if (!OK_PARENT(e.origin)) return;
+  if (e.data?.state) setState(e.data.state, 'ultron');
+  if (e.data?.accent) recolor(e.data.accent, e.data.tone);
+  if (e.data?.motion) MOTION.set = e.data.motion;
+});
 
 // ------------------------------------------------------------------------------------------------ sizing & loop
 function fit() {
@@ -1377,13 +1406,17 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
+// Reduce motion (Windows setting or Settings -> Motion): the body moves at 0.3x; 'paused' holds it still.
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+const MOTION = { set: 'system' };
+const speed = () => MOTION.set === 'paused' ? 0 : MOTION.set === 'reduced' || (MOTION.set === 'system' && REDUCED.matches) ? 0.3 : 1;
 const FRAME_MS = /Android/.test(navigator.userAgent) ? 31 : 15.5;  // phones: 30, to spare the battery
 let last = performance.now(), drawn = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (now - drawn < FRAME_MS) return;                              // 60 FPS is enough behind the Ultron window
   drawn = now;
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;   // never negative: the first frame can be older than `last`
+  const dt = speed() * Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;   // never negative: the first frame can be older than `last`
   clock.t += dt; U.uTime.value = clock.t;
   update(dt);
   composer.render();

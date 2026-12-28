@@ -428,7 +428,7 @@ function UploadForm({ onDone }: { onDone?: () => void }) {
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Paste your text here..."
+            placeholder="Paste your text here…"
             rows={6}
             style={{
               ...inputStyle,
@@ -819,7 +819,7 @@ export function SyncStatusDisplay({
             cursor: syncing || disabled ? 'default' : 'pointer', fontWeight: 600,
             opacity: syncing || disabled ? 0.5 : 1,
           }}
-        >{syncing ? 'Syncing...' : hasSynced ? 'Re-sync' : 'Sync Now'}</button>
+        >{syncing ? 'Syncing…' : hasSynced ? 'Re-sync' : 'Sync now'}</button>
       </div>
       {hasSynced && connectorId === 'slack' && (
         <div style={{ fontSize: 10, color: 'var(--color-text-tertiary)', marginTop: 4 }}>
@@ -1129,7 +1129,7 @@ function DataSourcesSection() {
                       border: '1px solid var(--color-border)',
                       borderRadius: 4,
                       cursor: connectorActionsBusy ? 'default' : 'pointer',
-                      letterSpacing: '0.15em',
+                      letterSpacing: 0,
                       opacity: connectorActionsBusy ? 0.5 : 1,
                     }}
                   >
@@ -1179,7 +1179,7 @@ function DataSourcesSection() {
                     <div className="font-semibold" style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>
                       {meta?.display_name ?? c.display_name}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginTop: 2 }}>
+                    <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 2 }}>
                       {meta?.description ?? 'Not connected'}
                     </div>
                   </div>
@@ -1526,7 +1526,7 @@ function SendBlueSection({
             padding: '8px 10px', marginBottom: 10,
             background: 'var(--color-bg-secondary)',
             borderRadius: 6,
-            borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+            border: '1px solid var(--color-border)',
           }}>
             <div><strong>1.</strong> Open a terminal and run: <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>ngrok http 8000</code></div>
             <div style={{ marginTop: 4 }}><strong>2.</strong> Copy the <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>https://</code> forwarding URL (e.g. https://abc123.ngrok.io)</div>
@@ -1837,7 +1837,7 @@ function MessagingSection({ agentId }: { agentId: string }) {
                   marginBottom: 12, padding: '8px 10px',
                   background: 'var(--color-bg-secondary)',
                   borderRadius: 6,
-                  borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+                  border: '1px solid var(--color-border)',
                 }}>
                   {ch.setupSteps.map((s, i) => {
                     if (s.startsWith('COPYABLE:')) {
@@ -2037,7 +2037,7 @@ function MemorySection() {
       >
         {/* Subtle gradient accent along top edge */}
         <div className="absolute top-0 left-0 right-0 h-[2px]" style={{
-          background: 'linear-gradient(90deg, var(--color-accent-purple), var(--color-accent), transparent)',
+          background: 'var(--color-accent)',
         }} />
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -2115,7 +2115,7 @@ function MemorySection() {
           <button
             onClick={handleSearch}
             disabled={searching || !searchQuery.trim()}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer whitespace-nowrap"
             style={{
               background: searching || !searchQuery.trim() ? 'var(--color-bg-tertiary)' : 'var(--color-accent-purple)',
               color: searching || !searchQuery.trim() ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
@@ -2219,7 +2219,7 @@ function MemorySection() {
           <button
             onClick={handleIndex}
             disabled={indexing || !indexPath.trim()}
-            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all"
+            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow]"
             style={{
               background: indexing || !indexPath.trim() ? 'var(--color-bg-tertiary)' : 'var(--color-accent-purple)',
               color: indexing || !indexPath.trim() ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
@@ -2252,7 +2252,7 @@ function MemorySection() {
           <textarea
             value={storeContent}
             onChange={(e) => setStoreContent(e.target.value)}
-            placeholder="Paste or type content here..."
+            placeholder="Paste or type content here…"
             rows={4}
             className="w-full text-sm px-3 py-2 rounded-lg outline-none resize-y"
             style={{
@@ -2267,7 +2267,7 @@ function MemorySection() {
           <button
             onClick={handleStore}
             disabled={storing || !storeContent.trim()}
-            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-all"
+            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-[color,background-color,border-color,opacity,transform,box-shadow]"
             style={{
               background: storing || !storeContent.trim() ? 'var(--color-bg-tertiary)' : 'var(--color-accent-purple)',
               color: storing || !storeContent.trim() ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',

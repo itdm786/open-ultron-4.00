@@ -57,7 +57,7 @@ function StarterCard({
   return (
     <button
       onClick={() => onSelect(query)}
-      className="flex items-center justify-between gap-3 w-full px-4 py-3 rounded-xl text-left transition-all group"
+      className="flex items-center justify-between gap-3 w-full px-4 py-3 rounded-xl text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] group"
       style={{
         background: 'var(--color-surface)',
         border: '1px solid var(--color-border)',
@@ -132,7 +132,7 @@ export function ReadyScreen({
       {/* Open Chat button */}
       <button
         onClick={() => onStart()}
-        className="px-8 py-3 rounded-xl font-semibold text-sm transition-all"
+        className="px-8 py-3 rounded-xl font-semibold text-sm transition-[color,background-color,border-color,opacity,transform,box-shadow]"
         style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
       >
         Open Chat

@@ -35,7 +35,7 @@ export function MicButton({ state, onClick, disabled, reason }: MicButtonProps) 
       <button
         onClick={onClick}
         disabled={isInactive}
-        className="p-2 rounded-xl transition-all shrink-0"
+        className="p-2 rounded-xl transition-[color,background-color,border-color,opacity,transform,box-shadow] shrink-0"
         style={{
           background: state === 'recording'
             ? 'var(--color-error)'

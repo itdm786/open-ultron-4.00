@@ -34,7 +34,7 @@ function StepRow({
 }) {
   return (
     <div
-      className="flex items-center gap-4 px-5 py-4 rounded-xl transition-all"
+      className="flex items-center gap-4 px-5 py-4 rounded-xl transition-[color,background-color,border-color,opacity,transform,box-shadow]"
       style={{
         background: done
           ? 'var(--color-accent-subtle)'
@@ -249,7 +249,7 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
             style={{ background: 'var(--color-bg-tertiary)' }}
           >
             <div
-              className="h-full rounded-full transition-all duration-500"
+              className="h-full rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500"
               style={{
                 background: 'var(--color-accent)',
                 width: `${

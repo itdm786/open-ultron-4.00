@@ -60,7 +60,7 @@ function CategorySection({
             <button
               key={card.connector_id}
               onClick={() => onToggle(card.connector_id)}
-              className="relative flex flex-col items-start gap-2 p-4 rounded-xl text-left transition-all"
+              className="relative flex flex-col items-start gap-2 p-4 rounded-xl text-left transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               style={{
                 background: isSelected
                   ? 'var(--color-accent-subtle)'
@@ -161,7 +161,7 @@ export function SourcePicker({ onContinue }: { onContinue: (selectedIds: string[
         <button
           onClick={() => onContinue(Array.from(selected))}
           disabled={selected.size === 0}
-          className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all"
+          className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-[color,background-color,border-color,opacity,transform,box-shadow]"
           style={{
             background: selected.size > 0 ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
             color: selected.size > 0 ? 'white' : 'var(--color-text-tertiary)',

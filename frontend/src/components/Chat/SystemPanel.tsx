@@ -89,7 +89,7 @@ export function SystemPanel() {
         className="flex items-center justify-between px-4 py-3 shrink-0"
         style={{ borderBottom: '1px solid var(--color-border)' }}
       >
-        <span className="text-xs font-semibold tracking-wide uppercase" style={{ color: 'var(--color-text-secondary)' }}>
+        <span className="text-xs font-semibold" style={{ color: 'var(--color-text-secondary)' }}>
           System
         </span>
         <button
@@ -105,7 +105,7 @@ export function SystemPanel() {
       <div className="flex flex-col gap-4 p-4">
         {/* Session Stats */}
         <section>
-          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <h4 className="text-xs font-medium mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
             Session
           </h4>
           <div className="grid grid-cols-2 gap-2">
@@ -116,7 +116,7 @@ export function SystemPanel() {
 
         {/* Device */}
         <section>
-          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <h4 className="text-xs font-medium mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
             Device
           </h4>
           <div className="grid grid-cols-2 gap-2">
@@ -146,7 +146,7 @@ export function SystemPanel() {
 
         {/* Cost Comparison */}
         <section>
-          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
+          <h4 className="text-xs font-medium mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
             Cost Comparison
           </h4>
 
@@ -212,7 +212,7 @@ export function SystemPanel() {
         {/* Leaderboard / Share */}
         <section>
           <h4
-            className="text-[11px] font-medium uppercase tracking-wide mb-2"
+            className="text-xs font-medium mb-2"
             style={{ color: 'var(--color-text-tertiary)' }}
           >
             Leaderboard
@@ -242,16 +242,16 @@ export function SystemPanel() {
                 color: optInEnabled ? 'var(--color-accent)' : 'var(--color-text-secondary)',
               }}
             >
-              {optInEnabled ? 'Sharing Savings' : 'Share Your Savings'}
+              {optInEnabled ? 'Sharing savings' : 'Share your savings'}
             </span>
             <span
-              className="text-[9px] px-1.5 py-0.5 rounded-full"
+              className="text-xs px-1.5 py-0.5 rounded-full"
               style={{
                 background: optInEnabled ? 'var(--color-accent)' : 'var(--color-bg-tertiary, var(--color-bg-secondary))',
-                color: optInEnabled ? 'white' : 'var(--color-text-tertiary)',
+                color: optInEnabled ? 'var(--color-on-accent)' : 'var(--color-text-secondary)',
               }}
             >
-              {optInEnabled ? 'ON' : 'OFF'}
+              {optInEnabled ? 'On' : 'Off'}
             </span>
           </button>
 

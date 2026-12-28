@@ -98,7 +98,7 @@ export function AudioPlayer({ src }: AudioPlayerProps) {
           onClick={seek}
         >
           <div
-            className="h-full rounded-full transition-all"
+            className="h-full rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow]"
             style={{
               width: `${progress}%`,
               background: 'var(--color-accent)',

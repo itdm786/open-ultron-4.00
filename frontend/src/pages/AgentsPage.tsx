@@ -793,7 +793,7 @@ function LaunchWizard({
               <button
                 key={tpl.id}
                 onClick={() => selectTemplate(tpl)}
-                className="text-left p-4 rounded-lg transition-all items-start"
+                className="text-left p-4 rounded-lg transition-[color,background-color,border-color,opacity,transform,box-shadow] items-start"
                 style={{ border: '1px solid var(--color-border)', background: 'var(--color-bg-secondary)' }}
                 onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-accent)'; e.currentTarget.style.background = 'color-mix(in srgb, var(--color-accent-purple) 6%, transparent)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.background = 'var(--color-bg-secondary)'; }}
@@ -817,7 +817,7 @@ function LaunchWizard({
             ))}
             <button
               onClick={() => selectTemplate(null)}
-              className="text-left p-4 rounded-lg transition-all items-start"
+              className="text-left p-4 rounded-lg transition-[color,background-color,border-color,opacity,transform,box-shadow] items-start"
               style={{ border: '1px solid var(--color-border)', background: 'var(--color-bg-secondary)' }}
               onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--color-accent)'; e.currentTarget.style.background = 'color-mix(in srgb, var(--color-accent-purple) 6%, transparent)'; }}
               onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-border)'; e.currentTarget.style.background = 'var(--color-bg-secondary)'; }}
@@ -1253,7 +1253,7 @@ function AgentCard({
           </div>
           <div className="w-full rounded-full h-1.5" style={{ background: 'var(--color-bg)' }}>
             <div
-              className="h-1.5 rounded-full transition-all"
+              className="h-1.5 rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               style={{
                 width: `${Math.min(100, ((agent.total_cost ?? 0) / (agent.config?.max_cost as number)) * 100)}%`,
                 background:
@@ -1806,7 +1806,7 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
           {isBusy ? (
             <>
               <span
-                className="inline-block w-2 h-2 rounded-full animate-pulse"
+                className="inline-block w-2 h-2 rounded-full motion-safe:animate-pulse"
                 style={{ background: 'var(--color-accent)' }}
               />
               Running{elapsedMs > 0 ? ` · ${(elapsedMs / 1000).toFixed(1)}s` : ''}
@@ -1864,7 +1864,7 @@ function InteractTab({ agentId, agentStatus, onRunStateChange }: { agentId: stri
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   <span
-                    className="inline-block w-2 h-2 rounded-full animate-pulse"
+                    className="inline-block w-2 h-2 rounded-full motion-safe:animate-pulse"
                     style={{ background: 'var(--color-accent)' }}
                   />
                   {it.label}
@@ -2438,7 +2438,7 @@ function SendBlueWebhookStep({
           padding: '8px 10px', marginBottom: 10,
           background: 'var(--color-bg-secondary)',
           borderRadius: 6,
-          borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+          border: '1px solid var(--color-border)',
         }}>
           <div><strong>1.</strong> Open a terminal and run: <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>ngrok http 8000</code></div>
           <div style={{ marginTop: 4 }}><strong>2.</strong> Copy the <code style={{ color: 'var(--color-accent)', background: 'var(--color-bg)', padding: '1px 4px', borderRadius: 3 }}>https://</code> forwarding URL</div>
@@ -2694,7 +2694,7 @@ function SendBlueWizard({
             <input
               value={testNumber}
               onChange={(e) => { setTestNumber(e.target.value); setTestSent(false); }}
-              placeholder="Your phone number (+1...)"
+              placeholder="Your phone number (+1…)"
               style={{ ...inputStyle, flex: 1 }}
             />
             <button
@@ -2829,7 +2829,7 @@ function SendBlueWizard({
                 fontSize: 11, color: 'var(--color-text-secondary)',
                 marginBottom: 8, lineHeight: 1.5,
                 padding: '8px 10px', background: 'var(--color-bg-secondary)',
-                borderRadius: 6, borderLeft: '3px solid var(--color-accent-purple)',
+                borderRadius: 6, border: '1px solid var(--color-border)',
               }}>
                 Copy the phone number shown under <strong>"Send from"</strong> in your SendBlue dashboard
                 and paste it below. On the free tier this is a shared number.
@@ -3053,7 +3053,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   padding: '8px 10px',
                   background: 'var(--color-bg-secondary)',
                   borderRadius: 6,
-                  borderLeft: '3px solid var(--color-accent, var(--color-accent-purple))',
+                  border: '1px solid var(--color-border)',
                 }}>
                   {ch.setupSteps.map((step, i) => {
                     if (step.startsWith('COPYABLE:')) {
@@ -3923,6 +3923,8 @@ export function AgentsPage() {
           <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
             Agents
           </h1>
+          {/* The empty state has its own button: one primary per view. */}
+          {managedAgents.length > 0 && (
           <button
             onClick={() => agentManagerAvailable && setShowWizard(true)}
             disabled={agentManagerAvailable === false}
@@ -3932,8 +3934,9 @@ export function AgentsPage() {
               color: agentManagerAvailable === false ? 'var(--color-text-tertiary)' : 'var(--color-on-accent)',
             }}
           >
-            <Plus size={15} /> New Agent
+            <Plus size={15} /> New agent
           </button>
+          )}
         </div>
         <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
           Long-running autonomous agents that can monitor sources, run tasks on a schedule, and message you through connected channels.

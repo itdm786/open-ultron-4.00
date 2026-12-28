@@ -1,10 +1,15 @@
+import { useAppStore } from '../lib/store';
+import { resolveTimeZone } from '../lib/timezone';
 import { EnergyDashboard } from '../components/Dashboard/EnergyDashboard';
 import { CostComparison } from '../components/Dashboard/CostComparison';
 import { TraceDebugger } from '../components/Dashboard/TraceDebugger';
 
 export function DashboardPage() {
-  const now = new Date();
-  const stamp = now.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  const timeZone = useAppStore((s) => s.settings.timeZone);
+  // In the zone the user chose in Settings, not UTC
+  const stamp = new Date().toLocaleString([], {
+    weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: resolveTimeZone(timeZone),
+  });
 
   return (
     <div className="flex-1 overflow-y-auto px-6 py-10">
@@ -12,14 +17,14 @@ export function DashboardPage() {
         <header className="mb-6">
           <div className="flex items-center justify-between">
             <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
-              System Overview
+              System overview
             </h1>
             <div className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
               {stamp}
             </div>
           </div>
           <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
-            Live telemetry for the on-device inference engine — power draw, token throughput, and cost savings versus cloud APIs.
+            Live figures from the on-device inference engine: power draw, token throughput, and cost savings versus cloud APIs.
           </p>
         </header>
 

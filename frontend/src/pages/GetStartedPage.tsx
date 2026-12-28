@@ -1,7 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Sparkles,
   Terminal,
   Globe,
   Monitor,
@@ -120,12 +119,6 @@ function HostedView() {
 
   return (
     <div className="text-center mb-14">
-      <div
-        className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
-        style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
-      >
-        <Sparkles size={32} />
-      </div>
       <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--color-text)' }}>
         Ultron
       </h1>
@@ -134,7 +127,7 @@ function HostedView() {
         style={{ color: 'var(--color-text-secondary)' }}
       >
         Private AI that runs on your hardware. Chat, tools, agents, and
-        energy profiling &mdash; no cloud required.
+        energy profiling with no cloud required.
       </p>
 
       {healthy === true && (
@@ -151,8 +144,7 @@ function HostedView() {
             onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}
           >
             <MessageSquare size={18} />
-            Start Chatting
-            <ArrowRight size={16} />
+            Start chatting
           </button>
         </div>
       )}
@@ -168,7 +160,7 @@ function HostedView() {
 
       {healthy === null && (
         <div className="text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
-          Checking server...
+          Checking the server…
         </div>
       )}
     </div>
@@ -184,12 +176,6 @@ function DesktopView() {
   return (
     <>
       <div className="text-center mb-14">
-        <div
-          className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
-          style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
-        >
-          <Sparkles size={32} />
-        </div>
         <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--color-text)' }}>
           Ultron Desktop
         </h1>
@@ -197,12 +183,12 @@ function DesktopView() {
           className="text-sm mb-4 leading-relaxed max-w-md mx-auto"
           style={{ color: 'var(--color-text-secondary)' }}
         >
-          Your local AI is ready. Everything runs on your device &mdash; no
+          Your local AI is ready. Everything runs on your device, and no
           data leaves your machine.
         </p>
         <span
-          className="inline-block text-[11px] font-mono px-2.5 py-1 rounded-full"
-          style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }}
+          className="inline-block text-xs"
+          style={{ color: 'var(--color-text-secondary)' }}
         >
           v2.8
         </span>
@@ -253,12 +239,6 @@ function SelfHostedView() {
     <>
       {/* Hero */}
       <div className="text-center mb-14">
-        <div
-          className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
-          style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
-        >
-          <Sparkles size={32} />
-        </div>
         <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--color-text)' }}>
           Ultron
         </h1>
@@ -267,11 +247,11 @@ function SelfHostedView() {
           style={{ color: 'var(--color-text-secondary)' }}
         >
           Private AI that runs on your hardware. Chat, tools, agents, and
-          energy profiling &mdash; no cloud required.
+          energy profiling with no cloud required.
         </p>
         <span
-          className="inline-block text-[11px] font-mono px-2.5 py-1 rounded-full"
-          style={{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }}
+          className="inline-block text-xs"
+          style={{ color: 'var(--color-text-secondary)' }}
         >
           v2.8
         </span>

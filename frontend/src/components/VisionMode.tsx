@@ -280,7 +280,7 @@ export function VisionMode({
       const Y = (y: number) => oy + y * v.videoHeight * k;
       const now = performance.now();
       const fresh = now - seenAt < 400;
-      const acc = getComputedStyle(c).getPropertyValue('--acc').trim() || '#ff2a2a';
+      const acc = getComputedStyle(c).getPropertyValue('--acc').trim() || '#e8243d';
 
       // Object: Lens-style corner brackets and a label.
       if (obj && fresh) {
@@ -450,23 +450,20 @@ const CSS = `
 .jv-vis{position:fixed;inset:0;z-index:0;background:#000;overflow:hidden}
 .jv-vis video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .jv-vis-marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.jv-vis::after{content:"";position:absolute;inset:0;pointer-events:none;transition:box-shadow .4s;
-  background:radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.45))}
-.jv-listening .jv-vis::after{box-shadow:inset 0 0 0 2px var(--acc),inset 0 0 70px rgba(255,42,42,.35)}
-.jv-thinking .jv-vis::after{animation:jvVisThink 1.6s ease-in-out infinite}
-.jv-speaking .jv-vis::after{animation:jvVisSpeak .9s ease-in-out infinite}
-@keyframes jvVisThink{50%{box-shadow:inset 0 0 0 3px var(--acc),inset 0 0 110px rgba(255,42,42,.45)}}
-@keyframes jvVisSpeak{0%,100%{box-shadow:inset 0 0 0 2px var(--acc),inset 0 0 60px rgba(255,42,42,.3)}50%{box-shadow:inset 0 0 0 4px var(--acc),inset 0 0 120px rgba(255,42,42,.5)}}
+.jv-vis::after{content:"";position:absolute;inset:0;pointer-events:none;transition:box-shadow .2s}
+.jv-listening .jv-vis::after{box-shadow:inset 0 0 0 2px var(--acc)}
+.jv-thinking .jv-vis::after{box-shadow:inset 0 0 0 3px var(--acc)}
+.jv-speaking .jv-vis::after{box-shadow:inset 0 0 0 2px var(--acc)}
 .jv-vis-badge{position:absolute;left:50%;top:78px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;
-  padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:600 11px/1 system-ui;letter-spacing:.14em}
-.jv-vis-badge span{width:8px;height:8px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 10px #ff2a2a;animation:jvVisBlink 1.4s infinite}
+  padding:8px 14px;border-radius:999px;background:rgb(0 0 0/.35);box-shadow:inset 0 1px 0 rgb(255 255 255/.16),inset 0 0 0 1px rgb(255 255 255/.12);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);color:#fff;font:600 12px/1 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+.jv-vis-badge span{width:8px;height:8px;border-radius:50%;background:var(--acc,#e8243d);animation:jvVisBlink 1.4s infinite}
 @keyframes jvVisBlink{50%{opacity:.35}}
 .jv-vis-bar{position:absolute;left:50%;top:112px;transform:translateX(-50%);z-index:3;display:flex;gap:8px}
-.jv-vis-bar button{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(10,10,14,.7);
-  color:#fff;font:600 13px system-ui;cursor:pointer;backdrop-filter:blur(6px)}
-.jv-vis-bar button:hover{border-color:var(--acc,#ff2a2a)}
+.jv-vis-bar button{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:rgb(0 0 0/.35);box-shadow:inset 0 1px 0 rgb(255 255 255/.16),inset 0 0 0 1px rgb(255 255 255/.12);
+  color:#fff;font:500 13px "Segoe UI Variable","Segoe UI",system-ui,sans-serif;cursor:pointer;-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);transition:background-color .15s ease}
+@media (hover:hover) and (pointer:fine){.jv-vis-bar button:hover{background:rgb(40 40 40/.6)}}
 .jv-vis-help{position:absolute;left:24px;bottom:24px;z-index:3;display:flex;flex-direction:column;gap:6px;animation:jvVisFade 10s forwards}
-.jv-vis-help span{padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font:500 12px system-ui;width:max-content}
+.jv-vis-help span{padding:6px 12px;border-radius:999px;background:rgb(0 0 0/.55);color:#fff;font:500 12px "Segoe UI Variable","Segoe UI",system-ui,sans-serif;width:max-content}
 @keyframes jvVisFade{0%,80%{opacity:1}100%{opacity:0}}
 .jv-vis-err{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;color:#fff;background:rgba(0,0,0,.7);padding:14px 18px;border-radius:12px}
 .jv-vis-pip{visibility:hidden}
@@ -474,8 +471,8 @@ const CSS = `
 .jv-vis-app .jv-vis-badge{top:8px;font-size:9px}
 .jv-vis-app .jv-vis-bar{top:auto;bottom:8px}
 .jv-vis-app .jv-vis-bar button{padding:5px 10px;font-size:11px}
-.jv-vis-page{inset:auto;width:320px;height:200px;z-index:50;border-radius:14px;border:1px solid var(--acc,#ff2a2a);
-  box-shadow:0 10px 40px rgba(0,0,0,.6);cursor:grab;touch-action:none}
+.jv-vis-page{inset:auto;width:320px;height:200px;z-index:50;border-radius:14px;border:1px solid rgb(255 255 255/.18);
+  box-shadow:0 8px 24px rgb(0 0 0/.6);cursor:grab;touch-action:none}
 .jv-vis-page::after{display:none}
 .jv-vis-page .jv-vis-badge{top:8px;font-size:9px}
 .jv-vis-page .jv-vis-bar{top:auto;bottom:8px}
@@ -488,7 +485,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 .pip video{object-fit:cover;transform:scaleX(-1)}
 .pip-badge{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;
   background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:700;letter-spacing:.12em}
-.pip-badge span{width:7px;height:7px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 8px #ff2a2a}
+.pip-badge span{width:7px;height:7px;border-radius:50%;background:#e8243d}
 .pip-bar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
 .pip-bar button{padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,10,14,.75);color:#fff;font-size:12px;cursor:pointer}
 `;

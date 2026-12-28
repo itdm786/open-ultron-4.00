@@ -42,7 +42,7 @@ function SidebarItem({
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-left transition-all"
+      className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-left transition-[color,background-color,border-color,opacity,transform,box-shadow]"
       style={{
         background: active ? 'var(--color-accent-subtle)' : 'transparent',
         border: active ? '1px solid var(--color-accent)' : '1px solid transparent',
@@ -114,7 +114,7 @@ function FilesystemPanel({
         <button
           onClick={() => onConnect({ path })}
           disabled={!path.trim() || isConnecting}
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all"
+          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-[color,background-color,border-color,opacity,transform,box-shadow]"
           style={{
             background: path.trim() ? 'var(--color-accent)' : 'var(--color-bg-tertiary)',
             color: path.trim() ? 'white' : 'var(--color-text-tertiary)',
@@ -195,7 +195,7 @@ function OAuthPanel({
       ) : (
         <button
           onClick={startOAuth}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium self-start transition-all"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium self-start transition-[color,background-color,border-color,opacity,transform,box-shadow]"
           style={{
             background: 'var(--color-accent)',
             color: 'var(--color-on-accent)',
@@ -246,7 +246,7 @@ function LocalPanel({
       <button
         onClick={() => onConnect({})}
         disabled={isConnecting}
-        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium self-start transition-all"
+        className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium self-start transition-[color,background-color,border-color,opacity,transform,box-shadow]"
         style={{
           background: 'var(--color-accent)',
           color: 'var(--color-on-accent)',
@@ -627,7 +627,7 @@ export function SourceConnectFlow({
           <div className="mt-auto pt-4">
             <button
               onClick={onComplete}
-              className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all"
+              className="w-full py-3 px-4 rounded-xl font-semibold text-sm transition-[color,background-color,border-color,opacity,transform,box-shadow]"
               style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
             >
               Continue →

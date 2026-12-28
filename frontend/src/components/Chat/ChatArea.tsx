@@ -6,15 +6,9 @@ import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
 import { stripThinkTags } from '../../lib/message-text';
-import { Sparkles, PanelRightOpen, PanelRightClose, Database, MessageSquare, X } from 'lucide-react';
+import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
 
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
 
 export function ChatArea() {
   const activeId = useAppStore((s) => s.activeId);
@@ -182,17 +176,11 @@ export function ChatArea() {
       >
         {isEmpty ? (
           <div className="flex flex-col items-center justify-center h-full px-4">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
-              style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
-            >
-              <Sparkles size={24} />
-            </div>
             <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
-              {getGreeting()}
+              What can I help with?
             </h2>
             <p className="text-sm text-center max-w-sm mb-6" style={{ color: 'var(--color-text-secondary)' }}>
-              Ask anything. Your AI runs locally — private, fast, and always available.
+              Answers come from this PC first. Connect your mail, files and chats so Ultron can search them too.
             </p>
 
             {/* Quick action hints */}
@@ -205,11 +193,11 @@ export function ChatArea() {
                   border: '1px solid var(--color-border)',
                   color: 'var(--color-text-secondary)',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-text-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
               >
-                <Database size={14} style={{ color: 'var(--color-accent)' }} />
-                Connect Data Sources
+                <Database size={14} aria-hidden />
+                Connect data sources
               </button>
               <button
                 onClick={() => { navigate('/data-sources'); setTimeout(() => window.dispatchEvent(new CustomEvent('switch-tab', { detail: 'messaging' })), 100); }}
@@ -219,11 +207,11 @@ export function ChatArea() {
                   border: '1px solid var(--color-border)',
                   color: 'var(--color-text-secondary)',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-text-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
               >
-                <MessageSquare size={14} style={{ color: 'var(--color-accent)' }} />
-                Set Up Messaging Channels
+                <MessageSquare size={14} aria-hidden />
+                Set up messaging
               </button>
             </div>
           </div>

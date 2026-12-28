@@ -47,9 +47,9 @@ function StatCard({
   unit?: string;
 }) {
   return (
-    <div className="hud-panel p-4">
+    <div className="p-3 rounded-lg" style={{ background: 'var(--color-bg-secondary)' }}>
       <div className="flex items-center gap-2 mb-2">
-        <Icon size={12} style={{ color: 'var(--color-accent)' }} />
+        <Icon size={12} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden />
         <span className="hud-label">{label}</span>
       </div>
       <div className="hud-mono text-2xl font-semibold truncate" style={{ color: 'var(--color-text)' }}>
@@ -115,8 +115,8 @@ export function EnergyDashboard() {
     return (
       <div className="hud-panel p-6">
         <h3 className="hud-label flex items-center gap-2 mb-4">
-          <Zap size={12} style={{ color: 'var(--color-accent)' }} />
-          Energy Monitoring
+          <Zap size={12} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden />
+          Energy
         </h3>
         <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
           <span className="hud-mono">{error || 'awaiting telemetry stream…'}</span>
@@ -128,14 +128,14 @@ export function EnergyDashboard() {
   return (
     <div className="hud-panel p-6">
       <h3 className="hud-label flex items-center gap-2 mb-4">
-        <Zap size={12} style={{ color: 'var(--color-accent)' }} />
-        Energy Monitoring
+        <Zap size={12} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden />
+        Energy
       </h3>
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <StatCard
           icon={Zap}
-          label="Total Energy"
+          label="Total energy"
           value={((energy.total_energy_j ?? 0) / 1000).toFixed(1)}
           unit="kJ"
         />

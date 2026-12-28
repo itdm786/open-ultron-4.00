@@ -91,7 +91,7 @@ export function InferenceSourceChooser({
         <button
           type="button"
           onClick={() => onChoose('ollama')}
-          className="flex items-start gap-4 p-4 rounded-xl text-left transition-all cursor-pointer"
+          className="flex items-start gap-4 p-4 rounded-xl text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer"
           style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
         >
           <Cpu size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
@@ -107,7 +107,7 @@ export function InferenceSourceChooser({
         <button
           type="button"
           onClick={() => onChoose('custom')}
-          className="flex items-start gap-4 p-4 rounded-xl text-left transition-all cursor-pointer"
+          className="flex items-start gap-4 p-4 rounded-xl text-left transition-[color,background-color,border-color,opacity,transform,box-shadow] cursor-pointer"
           style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
         >
           <Server size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />

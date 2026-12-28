@@ -192,8 +192,8 @@ export function PhoneVision({ cam, onCam, onExit, onAsk }: { cam: Cam; onCam: (c
 
 export const CAM_CSS = `
 .pv{position:absolute;inset:0;z-index:0;overflow:hidden;background:#000}
-.pv::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.55),transparent 18%,transparent 68%,rgba(0,0,0,.7))}
-.pv-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#120606}
+.pv::after{content:none}
+.pv-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 .pv-front{transform:scaleX(-1)}
 .pv-off{display:none}
 .pv-small{inset:calc(max(env(safe-area-inset-top),36px) + 72px) 16px auto auto;z-index:2;width:31vw;max-width:170px;height:auto;aspect-ratio:3/4;border-radius:24px;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.5)}
@@ -206,7 +206,7 @@ export const CAM_CSS = `
 .pv-frame i{position:absolute;width:30px;height:30px;border:solid rgba(255,255,255,.85);border-width:3px 0 0 3px;border-radius:14px 0 0 0}
 .pv-frame i:nth-child(2){right:0;transform:rotate(90deg)}.pv-frame i:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}.pv-frame i:nth-child(4){bottom:0;transform:rotate(-90deg)}
 .jv-thinking .pv-frame{inset:31% 20% 37%}
-.jv-thinking .pv-frame::after{content:"";position:absolute;inset:0 4px;border-top:2px solid var(--acc);background:linear-gradient(color-mix(in srgb,var(--acc) 32%,transparent),transparent 40%);animation:pv-scan 1.5s ease-in-out infinite alternate}
+.jv-thinking .pv-frame::after{content:"";position:absolute;inset:0 4px;border-top:2px solid var(--acc);animation:pv-scan 1.5s ease-in-out infinite alternate}
 @keyframes pv-scan{from{transform:translateY(0)}to{transform:translateY(96%)}}
 .pv-asks{position:absolute;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom),20px) + 88px);z-index:3;display:flex;gap:8px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
 .pv-asks button{background:rgba(14,4,4,.72)}

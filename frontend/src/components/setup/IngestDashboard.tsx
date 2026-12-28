@@ -65,7 +65,7 @@ function ProgressRow({
         style={{ background: 'var(--color-bg-tertiary)' }}
       >
         <div
-          className="h-full rounded-full transition-all duration-500"
+          className="h-full rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-500"
           style={{
             background:
               status?.state === 'error' ? 'var(--color-error)' : 'var(--color-accent)',
@@ -159,7 +159,7 @@ export function IngestDashboard({
       <div className="pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
         <button
           onClick={onReady}
-          className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all"
+          className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-[color,background-color,border-color,opacity,transform,box-shadow]"
           style={{
             background: 'var(--color-accent)',
             color: 'var(--color-on-accent)',
