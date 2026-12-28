@@ -37,6 +37,7 @@ const LANGS: Record<Settings['lang'], string> = {
   'en-GB': 'English (UK)',
   'en-US': 'English (US)',
   'hi-IN': 'Hindi',
+  'ar-SD': 'العربية (سوداني)',
   'pt-BR': 'Português (Brasil)',
   'es-ES': 'Español',
 };

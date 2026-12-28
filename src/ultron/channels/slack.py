@@ -101,6 +101,11 @@ class SlackChannel(BaseChannel):
         metadata: Dict[str, Any] | None = None,
     ) -> bool:
         """Send a message to a Slack channel via the Web API."""
+        from ultron.connectors.slack_auth import slack_send_allowed
+
+        if not slack_send_allowed(metadata):
+            logger.warning("Slack send refused by account-hub permission")
+            return False
         if not self._token:
             logger.warning("Cannot send: no Slack bot token")
             return False

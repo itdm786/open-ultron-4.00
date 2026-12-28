@@ -1,0 +1,10 @@
+# GitHub Pages publishes this docs/ folder - no custom domain needed.
+# Enable once: repository Settings > Pages > Build and deployment >
+# Source: Deploy from a branch > branch (main once merged) > /docs.
+# Site: https://alkingking5034-coder.github.io/OpenUltron-/
+title: Ultron
+description: >-
+  Ultron is a local-first personal assistant app for Windows and
+  Android, distributed through GitHub Releases. مساعد شخصي بيشتغل
+  على جهازك، وبيتوزع كتطبيق من GitHub.
+lang: en

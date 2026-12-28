@@ -131,3 +131,10 @@ learning.db
 minion_logs/
 *.oj-debug.json
 oj-debug.*.json
+
+# Official-build OAuth credentials: injected at packaging time, never committed
+bundled_oauth.json
+configs/bundled_oauth.json
+
+# Generated offline speech assets for source runs
+/src/ultron/voice_ar/

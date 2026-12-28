@@ -5,6 +5,28 @@ search:
   boost: 2
 hide:
   - navigation
+permalink: /
+---
+
+# Ultron — download the app
+
+**مساعدك الشخصي بالعربي السوداني: يقرأ بحرية، وما بيكتب أو يرسل إلا بعد موافقتك.**
+
+Ultron is an **app**, not a website. It runs locally on your own Windows PC, keeps your data on your device, and connects only the accounts you choose. New connections start at **Ask first**: read freely, write only after your approval. Voice is optional; text is the default.
+
+## Download / التنزيل
+
+Get the latest Windows package from [GitHub Releases](https://github.com/alkingking5034-coder/OpenUltron-/releases): download `Ultron-windows-<version>.zip`, unzip it anywhere, and double-click **Start Ultron.cmd**.
+
+**بالعربي:** نزّل أحدث نسخة ويندوز من صفحة الإصدارات في GitHub، فك ضغط الملف، واضغط دبل كليك على **Start Ultron.cmd**. ما محتاج موقع ولا دومين ولا حساب عندنا.
+
+## Privacy and terms / الخصوصية والشروط
+
+- [Privacy Policy · سياسة الخصوصية](privacy/)
+- [Terms of Use · شروط الاستعمال](terms/)
+
+Ultron is a fork of [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) by codeWithNitish01, used under the Apache License 2.0; fork changes are documented in `CHANGES-FORK.md`. No trademark claim is made on the name Ultron.
+
 ---
 
 # Personal AI, On Personal Devices

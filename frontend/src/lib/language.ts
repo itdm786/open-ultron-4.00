@@ -9,8 +9,16 @@ export function isHindi(text: string): boolean {
   return deva > 0 && deva >= words.length / 3;
 }
 
+/** Is this sentence Arabic? One Arabic name in an English sentence doesn't make it Arabic. */
+export function isArabic(text: string): boolean {
+  const words = text.match(/[\p{L}\p{M}]+/gu) ?? [];
+  const arabic = words.filter((w) => /[\u0600-\u06ff]/.test(w)).length;
+  return arabic > 0 && arabic >= words.length / 3;
+}
+
 /** The rule for which language to answer in. brief: for Gemma on the phone, which reads its rules slowly. */
 export function replyLanguage(lang: string, brief = false): string {
+  if (lang === 'ar-SD') return 'Always reply in Sudanese Arabic dialect, whatever language the request is in. Keep English tech words in Latin letters.';
   if (lang === 'pt-BR') return 'Always reply in Brazilian Portuguese, whatever language the request is in. Address the user as "senhor".';
   if (lang === 'es-ES') return 'Always reply in Spanish, whatever language the request is in. Say titles like "sir" in Spanish too.';
   if (lang === 'hi-IN') return 'Reply in simple spoken Hindi written in Devanagari script (keep English tech words in Latin letters).';
@@ -28,6 +36,8 @@ export function replyIn(said: string, lang: string): string {
   const words = said.match(/[\p{L}\p{M}]+/gu) ?? [];
   if (!words.length) return '';
   const hinglish = said.match(HINGLISH)?.length ?? 0;
+  // The reply language is the one chosen in Settings, whatever language the user speaks.
+  if (isArabic(said)) return ' The user just spoke Arabic: still answer in the language chosen in Settings.';
   if (isHindi(said) || (hinglish >= 2 && hinglish >= words.length / 4) || (hinglish === 1 && words.length <= 3))
     return ' The user just spoke Hindi: answer this in simple Hindi, in Devanagari script.';
   if (words.some((w) => /[^\p{Script=Latin}\p{M}\u0900-\u097f]/u.test(w))) return ' Answer in the language of the user’s last message.';

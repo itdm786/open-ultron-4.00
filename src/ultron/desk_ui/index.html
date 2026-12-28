@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070d16">
+<title>JARVIS</title>
+<link rel="icon" href="/ui/jarvis.svg">
+<link rel="stylesheet" href="/ui/desk.css">
+<script type="module" src="/ui/desk.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor"><path d="M20 2 36 11V29L20 38 4 29V11Z" stroke-width="1.5"/><path d="M12 13H27L21 26H13L11 22" stroke-width="3" stroke-linejoin="round"/></svg>JARVIS</div>
+  <nav><button id="computer" data-i="computer">جهازي</button><button id="accounts" data-i="layers">حساباتي</button><button id="routine" data-i="hand">الترحيب</button><button id="settings" data-i="settings">الإعدادات</button></nav>
+  <div class="clock"><b dir="ltr" id="time"></b><span id="date"></span><button id="quit" data-i="power" aria-label="خروج"></button></div>
+</header>
+<div id="toast" role="status" hidden></div>
+<div id="alert" role="alert" hidden></div>
+<div class="layout">
+<main>
+ <div class="mainhead"><button id="engine" class="pill"><i></i><bdi id="status">جارٍ الاتصال</bdi><span data-i="left"></span></button><button id="voiceSwitch" data-i="sound" disabled><span id="voiceLabel">اختبار الصوت</span></button><button data-i="edit" id="reset" aria-label="محادثة جديدة"><span>محادثة جديدة</span></button></div>
+ <div id="intro"><div class="sky"><span dir="ltr">J &nbsp; / &nbsp; 01</span><canvas width="840" height="840" id="orb" aria-label="مؤشر جارفيس"></canvas><span id="standby">STANDBY</span></div>
+ <h1 id="greet">أهلاً بيك</h1><p>أقدر أساعدك في شنو اليوم؟</p></div>
+ <div id="chat" aria-live="polite" hidden></div>
+ <div class="compose">
+ <div class="quick"><button id="brief" data-i="calendar">ملخص اليوم</button><button id="mail" data-i="mail">بريدي</button><button id="remind" data-i="bell">ذكّرني</button><button id="help" data-i="book">أوامر أكثر</button></div>
+ <form id="talk">
+  <button type="button" id="mic" aria-label="إملاء صوتي" data-i="mic"></button>
+  <input id="query" aria-label="رسالة إلى جارفيس" dir="auto" autocomplete="off" maxlength="4000" placeholder="اكتب لجارفيس أو استخدم الميكروفون…">
+  <select id="mode" aria-label="المساعد" dir="ltr"><option>JARVIS</option><option value="device">جهازي</option><option>Hermes</option></select>
+  <button class="send" type="submit" id="send" data-i="up" aria-label="إرسال" disabled></button>
+  <button class="send" type="button" id="stop" data-i="stop" aria-label="إيقاف" hidden></button>
+ </form>
+ <button id="hint">فعّل نموذج المحادثة المجاني من إعدادات الذكاء</button>
+ </div>
+</main>
+<aside>
+ <div class="railhead"><h2>يومي</h2><button id="refresh" aria-label="تحديث" data-i="reload"></button></div>
+ <section><header><span data-i="bell"></span><h3>التذكيرات</h3><small id="reminderCount">0</small><button aria-label="إضافة تذكير" id="addRem" data-i="plus"></button></header><div id="reminders"></div></section>
+ <section><header><span data-i="note"></span><h3>ملاحظاتي</h3><small id="noteCount">0</small><button aria-label="إضافة ملاحظة" id="addNote" data-i="plus"></button></header><div id="notes"></div></section>
+ <section><header><span data-i="layers"></span><h3>حساباتي المحفوظة</h3><small id="linksCount">0</small><button aria-label="ربط حساب" id="addLink" data-i="plus"></button></header><div id="links"></div></section>
+ <div id="start"><button class="wide" id="welcome" data-i="sound">ابدأ الترحيب <span data-i="left"></span></button><button id="claps">إعداد التصفيق المزدوج</button></div>
+</aside>
+</div>
+<dialog id="modal" aria-labelledby="modalName"><header><h2 id="modalName"></h2><button data-i="close" id="close" aria-label="إغلاق" type="button"></button></header><div id="notice" role="status" hidden></div><div id="body"></div></dialog>
+</body></html>

@@ -16,6 +16,7 @@ import httpx
 from ultron.connectors._stubs import BaseConnector, Document, SyncStatus
 from ultron.core.config import DEFAULT_CONFIG_DIR
 from ultron.core.registry import ConnectorRegistry
+from ultron.security.desk_vault import read_json
 
 _DEFAULT_TOKEN_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "github.json")
 
@@ -68,7 +69,7 @@ class GitHubNotificationsConnector(BaseConnector):
 
     def _load_token(self) -> str:
         """Load the GitHub PAT from disk."""
-        data = json.loads(self._token_path.read_text(encoding="utf-8"))
+        data = read_json(self._token_path)
         return data["token"]
 
     def set_token(self, token: str) -> None:
@@ -79,9 +80,9 @@ class GitHubNotificationsConnector(BaseConnector):
         # Do not create/overwrite a credential file until GitHub accepts the
         # token for the exact API this connector consumes.
         _github_api_get(token, params={"per_page": "1"})
-        from ultron.security.file_utils import secure_write_json
+        from ultron.security.desk_vault import write_json
 
-        secure_write_json(self._token_path, {"token": token})
+        write_json(self._token_path, {"token": token})
 
     def is_connected(self) -> bool:
         try:

@@ -15,6 +15,7 @@ import httpx
 from ultron.connectors._stubs import BaseConnector, Document, SyncStatus
 from ultron.core.config import DEFAULT_CONFIG_DIR
 from ultron.core.registry import ConnectorRegistry
+from ultron.security.desk_vault import read_json
 
 _SPOTIFY_API_BASE = "https://api.spotify.com/v1"
 _SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token"
@@ -48,7 +49,7 @@ class SpotifyConnector(BaseConnector):
         self._status = SyncStatus()
 
     def _load_tokens(self) -> Dict[str, str]:
-        return json.loads(self._token_path.read_text(encoding="utf-8"))
+        return read_json(self._token_path)
 
     def _get_access_token(self) -> str:
         return self._load_tokens()["access_token"]

@@ -6,11 +6,12 @@
  * Input commands (stdin):
  *   {"type":"send","jid":"<jid>","text":"<message>"}
  *   {"type":"disconnect"}
+ *   {"type":"logout"}
  *
  * Output events (stdout):
  *   {"type":"message","jid":"<jid>","sender":"<sender>","text":"<text>","message_id":"<id>"}
- *   {"type":"status","status":"connected"|"disconnected"}
- *   {"type":"qr","data":"<qr-string>"}
+ *   {"type":"status","status":"connected"|"disconnected","phone":"<number>"}
+ *   {"type":"qr","data":"<qr-string>","data_url":"<png data url>"}
  *   {"type":"error","message":"<description>"}
  */
 
@@ -21,6 +22,7 @@ import makeWASocket, {
 } from "@whiskeysockets/baileys";
 import * as readline from "readline";
 import * as qrcodeTerminal from "qrcode-terminal";
+import * as QRCode from "qrcode";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -65,11 +67,14 @@ async function main(): Promise<void> {
       const { connection, lastDisconnect, qr } = update;
 
       if (qr) {
-        // Show QR in stderr for local debugging and emit structured event.
+        // Show QR in stderr for local debugging and emit structured event
+        // with a PNG data URL so the account hub UI can display it.
         qrcodeTerminal.generate(qr, { small: true }, (code: string) => {
           process.stderr.write(code + "\n");
         });
-        emit({ type: "qr", data: qr });
+        QRCode.toDataURL(qr, { width: 320, margin: 2 })
+          .then((dataUrl: string) => emit({ type: "qr", data: qr, data_url: dataUrl }))
+          .catch(() => emit({ type: "qr", data: qr, data_url: "" }));
       }
 
       if (connection === "close") {
@@ -87,7 +92,8 @@ async function main(): Promise<void> {
           startSocket();
         }
       } else if (connection === "open") {
-        emit({ type: "status", status: "connected" });
+        const phone = (sock?.user?.id || "").split(":")[0].split("@")[0];
+        emit({ type: "status", status: "connected", phone });
       }
     });
 
@@ -134,6 +140,16 @@ async function main(): Promise<void> {
       } catch (err: any) {
         emit({ type: "error", message: `Send failed: ${err.message}` });
       }
+    } else if (cmd.type === "logout") {
+      try {
+        if (sock) {
+          await sock.logout();
+        }
+      } catch {
+        // Already logged out or offline; local session deletion still runs.
+      }
+      emit({ type: "status", status: "disconnected" });
+      process.exit(0);
     } else if (cmd.type === "disconnect") {
       if (sock) {
         sock.end(undefined);

@@ -15,6 +15,7 @@ from pathlib import Path
 import tomlkit
 
 from ultron.core.paths import get_config_dir
+from ultron.security.desk_vault import store_value, unseal
 from ultron.security.file_utils import secure_write_text
 
 try:
@@ -105,7 +106,7 @@ def get_required_credentials(tool_name: str) -> list[str]:
     return [k for k in TOOL_CREDENTIALS.get(tool_name, []) if k not in optional]
 
 
-def load_credentials(path: Path | None = None) -> dict[str, dict[str, str]]:
+def _read_stored(path: Path | None = None) -> dict[str, dict[str, str]]:
     """Load credentials, preserving malformed input as a recoverable backup."""
     p = Path(path) if path else _default_path()
     with _LOCK:
@@ -130,6 +131,16 @@ def load_credentials(path: Path | None = None) -> dict[str, dict[str, str]]:
                 backup,
             )
             return {}
+
+
+def load_credentials(path: Path | None = None) -> dict[str, dict[str, str]]:
+    """Read legacy TOML and values protected by the desktop launcher."""
+    creds = _read_stored(path)
+    for section, values in creds.items():
+        if isinstance(values, dict):
+            for key, value in values.items():
+                values[key] = unseal(value, f"{section}/{key}")
+    return creds
 
 
 def _validate_credential_key(tool_name: str, key: str) -> None:
@@ -163,10 +174,12 @@ def save_credential(
 
     p = Path(path) if path else _default_path()
     with _LOCK:
-        creds = load_credentials(path=p)
+        creds = _read_stored(path=p)
         if tool_name not in creds:
             creds[tool_name] = {}
-        creds[tool_name][key] = stripped
+        creds[tool_name][key] = store_value(
+            stripped, f"{tool_name}/{key}", creds[tool_name].get(key, "")
+        )
         _write_credentials(creds, p)
 
     os.environ[key] = stripped
@@ -182,7 +195,7 @@ def delete_credential(
     _validate_credential_key(tool_name, key)
     p = Path(path) if path else _default_path()
     with _LOCK:
-        creds = load_credentials(path=p)
+        creds = _read_stored(path=p)
         tool_creds = creds.get(tool_name)
         if tool_creds is not None:
             tool_creds.pop(key, None)

@@ -48,7 +48,7 @@ it('keeps every setting reachable', () => {
     ['other', ['API key', 'Model', 'API address']],
     ['pc', ['Standalone', 'Linked to my PC']],
     ['pc', ['Your PC answers with'], linked],
-    ['voice', ['Language you speak', 'Male', 'Female', 'Speaking speed', 'Say “Ultron” to start']],
+    ['voice', ['Language you speak', 'العربية (سوداني)', 'Español', 'Male', 'Female', 'Speaking speed', 'Say “Ultron” to start']],
     ['voice', ['Voice engine', 'Emma'], linked],
     ['talk', ['Replies', 'Ultron calls you', 'Who made it']],
     ['talk', ['ADHD mode'], linked],

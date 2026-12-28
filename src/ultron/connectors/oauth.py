@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -68,6 +69,21 @@ GOOGLE_ALL_SCOPES: List[str] = [
     "https://www.googleapis.com/auth/tasks.readonly",
 ]
 
+# Read-only variant for the account hub's "read" permission: the same Google
+# products, but every scope is .readonly, so a read-only connection cannot
+# modify mail or calendar even if asked. "ask"/"write" use GOOGLE_ALL_SCOPES
+# (gmail.modify + calendar) and rely on the hub permission gate in the app.
+GOOGLE_READ_SCOPES: List[str] = [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/drive.readonly",
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/contacts.readonly",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/tasks.readonly",
+]
+
 OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
     "google": OAuthProvider(
         name="google",
@@ -105,6 +121,23 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
         connector_ids=("strava",),
         credential_files=("strava.json",),
     ),
+    "dropbox": OAuthProvider(
+        name="dropbox",
+        display_name="Dropbox",
+        auth_endpoint="https://www.dropbox.com/oauth2/authorize",
+        token_endpoint="https://api.dropboxapi.com/oauth2/token",
+        scopes=[
+            "account_info.read",
+            "files.metadata.read",
+            "files.content.read",
+        ],
+        setup_url="https://www.dropbox.com/developers/apps",
+        setup_hint=("Create an app, add redirect URI: "
+                    "http://127.0.0.1:8789/callback"),
+        extra_auth_params={"token_access_type": "offline"},
+        connector_ids=("dropbox",),
+        credential_files=("dropbox.json",),
+    ),
     "spotify": OAuthProvider(
         name="spotify",
         display_name="Spotify",
@@ -137,12 +170,17 @@ def get_provider_for_connector(connector_id: str) -> Optional[OAuthProvider]:
 def get_client_credentials(
     provider: OAuthProvider,
 ) -> Optional[Tuple[str, str]]:
-    """Load stored client_id and client_secret for *provider*.
+    """Load client_id and client_secret for *provider*.
 
-    Checks credential files in ``~/.openjarvis/connectors/`` and falls
-    back to environment variables ``OPENJARVIS_{NAME}_CLIENT_ID`` and
-    ``OPENJARVIS_{NAME}_CLIENT_SECRET``.
+    Official builds ship bundled credentials (one-press sign-in, see
+    bundled_oauth.py); developer builds fall back to credential files in
+    ``~/.openjarvis/connectors/`` filled by the one-time manual setup.
     """
+    from ultron.connectors.bundled_oauth import bundled_client_credentials
+
+    bundled = bundled_client_credentials(provider.name)
+    if bundled is not None:
+        return bundled
     # Check credential files
     for filename in provider.credential_files:
         path = _CONNECTORS_DIR / filename
@@ -150,12 +188,6 @@ def get_client_credentials(
         if tokens and tokens.get("client_id") and tokens.get("client_secret"):
             return tokens["client_id"], tokens["client_secret"]
 
-    # Check environment variables
-    prefix = f"OPENJARVIS_{provider.name.upper()}"
-    env_id = os.environ.get(f"{prefix}_CLIENT_ID", "")
-    env_secret = os.environ.get(f"{prefix}_CLIENT_SECRET", "")
-    if env_id and env_secret:
-        return env_id, env_secret
 
     return None
 
@@ -251,8 +283,9 @@ def load_tokens(path: str) -> Optional[Dict[str, Any]]:
     if not p.exists():
         return None
     try:
-        raw = p.read_text(encoding="utf-8")
-        return json.loads(raw)
+        from ultron.security.desk_vault import read_json
+
+        return read_json(p)
     except (OSError, json.JSONDecodeError):
         return None
 
@@ -262,9 +295,9 @@ def save_tokens(path: str, tokens: Dict[str, Any]) -> None:
 
     Creates parent directories as needed.
     """
-    from ultron.security.file_utils import secure_write_json
+    from ultron.security.desk_vault import write_json
 
-    secure_write_json(Path(path), tokens)
+    write_json(Path(path), tokens)
 
 
 def require_access_token(tokens: Any) -> str:
@@ -558,78 +591,61 @@ def _wait_for_callback_code(
     port: int = 8789,
     path: str = "/callback",
     timeout: int = 120,
+    *,
+    state: str,
+    auth_url: str,
 ) -> str:
-    """Start a localhost HTTP server and wait for ``?code=`` on *path*.
-
-    Returns the authorization code received from the OAuth redirect.
-    """
+    """Bind before opening the browser and require a matching state and path."""
+    import time
     from http.server import BaseHTTPRequestHandler, HTTPServer
     from urllib.parse import parse_qs, urlparse
 
-    auth_code: List[str] = []
-    error: List[str] = []
+    result: List[str] = []
 
-    class _Handler(BaseHTTPRequestHandler):
+    class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802
-            params = parse_qs(urlparse(self.path).query)
-            if "code" in params:
-                auth_code.append(params["code"][0])
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html")
-                self.end_headers()
-                self.wfile.write(
-                    b"<html><body style='font-family:system-ui;text-align:center;"
-                    b"padding:60px'>"
-                    b"<h2 style='color:#22c55e'>Connected!</h2>"
-                    b"<p>You can close this tab and return to Ultron.</p>"
-                    b"</body></html>"
-                )
-            elif "error" in params:
-                error.append(params.get("error", ["unknown"])[0])
-                self.send_response(400)
-                self.send_header("Content-Type", "text/html")
-                self.end_headers()
-                self.wfile.write(
-                    b"<html><body style='font-family:system-ui;text-align:center;"
-                    b"padding:60px'>"
-                    b"<h2 style='color:#ef4444'>Authorization Failed</h2>"
-                    b"<p>Please close this tab and try again.</p>"
-                    b"</body></html>"
-                )
+            url = urlparse(self.path)
+            fields = parse_qs(url.query)
+            if url.path != path or fields.get("state") != [state]:
+                self.send_error(400)
+                return
+            code = fields.get("code", [])
+            if "error" in fields:
+                result.append("")
+            elif len(code) == 1 and len(code[0]) < 4096:
+                result.append(code[0])
             else:
-                self.send_response(400)
-                self.end_headers()
+                self.send_error(400)
+                return
+            self.send_response(200 if result[0] else 400)
+            self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.end_headers()
+            msg = "ارجع إلى جارفيس للتحقق من اكتمال الربط." if result[0] else "تم إلغاء الربط."
+            self.wfile.write(("<title>JARVIS</title><h2 dir=rtl>"+msg+"</h2>").encode())
 
         def log_message(self, *_args: Any) -> None:
             pass
 
-    # Ensure port is free
-    import socket
+    class Server(HTTPServer):
+        def get_request(self):
+            sock, addr = super().get_request()
+            sock.settimeout(3)
+            return sock, addr
 
-    test_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    try:
-        test_sock.bind((host, port))
-    except OSError:
-        pass
-    finally:
-        test_sock.close()
-
-    import time
-
-    time.sleep(0.3)
-
-    server = HTTPServer((host, port), _Handler)
-    server.timeout = timeout
-
-    while not auth_code and not error:
-        server.handle_request()
-    server.server_close()
-
-    if error:
-        raise RuntimeError(f"OAuth authorization denied: {error[0]}")
-    if not auth_code:
-        raise RuntimeError("OAuth callback timed out")
-    return auth_code[0]
+    with Server((host, port), Handler) as server:
+        deadline = time.monotonic() + timeout
+        open_browser(auth_url)
+        while not result:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise RuntimeError("OAuth callback timed out")
+            server.timeout = left
+            server.handle_request()
+    if not result[0]:
+        raise RuntimeError("OAuth authorization denied")
+    return result[0]
 
 
 def _exchange_token(
@@ -700,6 +716,7 @@ def run_connector_oauth(
     connector_id: str,
     client_id: str = "",
     client_secret: str = "",
+    scopes: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Run a complete OAuth flow for *connector_id*.
 
@@ -734,18 +751,21 @@ def run_connector_oauth(
     )
 
     # Build auth URL
+    state = secrets.token_urlsafe(32)
     params: Dict[str, str] = {
+        "state": state,
         "client_id": client_id,
         "redirect_uri": redirect_uri,
         "response_type": "code",
-        "scope": " ".join(provider.scopes),
+        "scope": " ".join(scopes if scopes is not None else provider.scopes),
         **provider.extra_auth_params,
     }
     auth_url = f"{provider.auth_endpoint}?{urlencode(params)}"
 
     # Open browser and wait for callback
-    open_browser(auth_url)
     code = _wait_for_callback_code(
+        state=state,
+        auth_url=auth_url,
         host=provider.callback_host,
         port=provider.callback_port,
         path=provider.callback_path,
@@ -770,3 +790,67 @@ def run_connector_oauth(
         save_tokens(str(_CONNECTORS_DIR / filename), payload)
 
     return tokens
+
+
+# ---------------------------------------------------------------------------
+# Account hub: real Google sign-in / disconnect
+# ---------------------------------------------------------------------------
+
+
+def google_account_email(tokens: Dict[str, Any]) -> str:
+    """Best-effort email for the signed-in Google account, "" if unknown.
+
+    Tries the OpenID userinfo endpoint with the fresh access token, then
+    falls back to decoding the id_token payload. The email is only a label
+    for the account hub; it is not used for authorization decisions.
+    """
+    access_token = tokens.get("access_token", "")
+    if access_token:
+        try:
+            import httpx
+
+            resp = httpx.get(
+                "https://openidconnect.googleapis.com/v1/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"},
+                timeout=15.0,
+            )
+            if resp.status_code == 200:
+                email = resp.json().get("email", "")
+                if email:
+                    return str(email)
+        except Exception:
+            pass
+    id_token = tokens.get("id_token", "")
+    if id_token and id_token.count(".") == 2:
+        try:
+            payload = id_token.split(".")[1]
+            payload += "=" * (-len(payload) % 4)
+            claims = json.loads(base64.urlsafe_b64decode(payload))
+            return str(claims.get("email", ""))
+        except Exception:
+            return ""
+    return ""
+
+
+def connect_google_account(permission: str = "ask") -> str:
+    """Run the real Google OAuth consent flow; return the account email.
+
+    Reuses run_connector_oauth, so tokens land in the existing connector
+    credential store (google.json and per-product copies), never in the
+    account hub file. "read" requests GOOGLE_READ_SCOPES; "ask"/"write"
+    request the combined scopes the existing connectors expect, with the
+    hub permission level gating writes inside the app.
+
+    Raises RuntimeError with a user-facing message when client credentials
+    are not set up yet, consent is denied, or the callback times out.
+    """
+    scopes = GOOGLE_READ_SCOPES if permission == "read" else GOOGLE_ALL_SCOPES
+    tokens = run_connector_oauth("gmail", scopes=scopes)
+    return google_account_email(tokens)
+
+
+def disconnect_google_account() -> None:
+    """Delete every stored Google credential file for this provider."""
+    provider = OAUTH_PROVIDERS["google"]
+    for filename in provider.credential_files:
+        delete_tokens(str(_CONNECTORS_DIR / filename))

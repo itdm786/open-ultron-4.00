@@ -1,0 +1,25 @@
+JARVIS Desktop | Offline Arabic speech
+
+The portable bundle includes the single-speaker Jordanian Arabic voice
+ar_JO-kareem-medium, 22050 Hz, for offline personal playback. The model
+and its original MODEL_CARD, JSON configuration, phone tokens and
+espeak-ng-data are under runtime/Lib/site-packages/ultron/voice_ar.
+Training dataset and terms are referenced in the original model card.
+https://github.com/AliMokhammad/arabicttstrain/
+https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/kareem/medium
+Model archive used by this build
+https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ar_JO-kareem-medium.tar.bz2
+SHA-256 9ebbcea30e0fbd588f7b2cb45ee897d6aeb1bf5791cbc037a7b5a3f641e3dbce
+
+Runtime sources and notices
+- sherpa-onnx 1.12.39, Apache License 2.0. License in sherpa_onnx-1.12.39.dist-info/licenses/LICENSE.
+  https://github.com/k2-fsa/sherpa-onnx/tree/v1.12.39
+- ONNX Runtime by Microsoft. MIT, see microsoft.txt.
+  https://github.com/microsoft/onnxruntime
+- eSpeak NG and its language data. GPLv3+, see espeak-ng.txt.
+  https://github.com/espeak-ng/espeak-ng
+  https://github.com/k2-fsa/sherpa-onnx/blob/v1.12.39/cmake/espeak-ng.cmake
+- Piper project by Michael Hansen. MIT, see rhasspy.txt.
+  https://github.com/rhasspy/piper
+Individual voice models have their own model cards. Runtime license terms
+do not replace the model or dataset terms.

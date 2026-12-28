@@ -84,6 +84,9 @@ class WhatsAppBaileysChannel(BaseChannel):
         self._stop_event = threading.Event()
         self._runtime_dir = _DEFAULT_RUNTIME_DIR
         self._last_qr: str = ""
+        self.qr_data_url: str = ""
+        self.phone: str = ""
+        self.last_error: str = ""
 
     # -- bridge lifecycle -------------------------------------------------------
 
@@ -102,6 +105,11 @@ class WhatsAppBaileysChannel(BaseChannel):
                 "Node.js is required for WhatsAppBaileysChannel but 'node' "
                 "was not found on PATH.  Install Node.js 22+ and try again."
             )
+
+        bundled = _BRIDGE_SRC / "dist" / "bridge.js"
+        if bundled.is_file() and (_BRIDGE_SRC / "node_modules" / "@whiskeysockets" / "baileys").is_dir():
+            self._runtime_dir.mkdir(parents=True, exist_ok=True)
+            return bundled
 
         runtime = self._runtime_dir
         runtime.mkdir(parents=True, exist_ok=True)
@@ -122,25 +130,61 @@ class WhatsAppBaileysChannel(BaseChannel):
                 shutil.rmtree(dist_dst)
             shutil.copytree(dist_src, dist_dst)
 
-        # Run npm install if node_modules is missing.
-        node_modules = runtime / "node_modules"
-        if not node_modules.exists():
-            logger.info("Running npm install in %s", runtime)
-            # On Windows "npm" is npm.cmd; CreateProcess can't find or run the
-            # extensionless script (same as gui_cmd).
-            npm = (os.name == "nt" and shutil.which("npm.cmd")) or "npm"
-            subprocess.run(
-                [npm, "install", "--production"],
-                cwd=str(runtime),
-                check=True,
-                capture_output=True,
+        # Copy the TypeScript source so a fresh clone can compile the bridge
+        # on first use instead of failing on a missing dist/.
+        for name in ("tsconfig.json",):
+            src_file = _BRIDGE_SRC / name
+            if src_file.exists():
+                shutil.copy2(src_file, runtime / name)
+        src_dst = runtime / "src"
+        src_src = _BRIDGE_SRC / "src"
+        if src_src.exists():
+            if src_dst.exists():
+                shutil.rmtree(src_dst)
+            shutil.copytree(src_src, src_dst)
+
+        # On Windows "npm" is npm.cmd; CreateProcess can't find or run the
+        # extensionless script (same as gui_cmd).
+        npm = (os.name == "nt" and shutil.which("npm.cmd")) or shutil.which("npm")
+        if npm is None:
+            raise RuntimeError(
+                "npm is required for WhatsAppBaileysChannel but was not found "
+                "on PATH.  Install Node.js 22+ (it includes npm) and try again."
             )
 
         bridge_js = runtime / "dist" / "bridge.js"
+        node_modules = runtime / "node_modules"
+        if not node_modules.exists() or not bridge_js.exists():
+            logger.info("Installing/building WhatsApp bridge in %s", runtime)
+            try:
+                # Full install (not --production) so TypeScript is available
+                # to compile dist/bridge.js when it is missing.
+                subprocess.run(
+                    [npm, "install"],
+                    cwd=str(runtime),
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                if not bridge_js.exists():
+                    subprocess.run(
+                        [npm, "run", "build"],
+                        cwd=str(runtime),
+                        check=True,
+                        capture_output=True,
+                        text=True,
+                    )
+            except subprocess.CalledProcessError as exc:
+                detail = (exc.stderr or exc.stdout or "").strip()[-300:]
+                raise RuntimeError(
+                    "Could not install/build the WhatsApp bridge. Check this "
+                    f"PC is online and Node.js 22+ is installed. {detail}"
+                ) from exc
+
         if not bridge_js.exists():
             raise RuntimeError(
-                f"Bridge entry point not found at {bridge_js}.  "
-                "Ensure the bridge TypeScript has been compiled."
+                f"Bridge entry point not found at {bridge_js} after build.  "
+                "Check Node.js 22+ is installed and try again."
             )
         return bridge_js
 
@@ -157,6 +201,7 @@ class WhatsAppBaileysChannel(BaseChannel):
             bridge_js = self._ensure_bridge()
         except RuntimeError as exc:
             logger.error("Bridge setup failed: %s", exc)
+            self.last_error = str(exc)
             self._status = ChannelStatus.ERROR
             return
 
@@ -165,11 +210,13 @@ class WhatsAppBaileysChannel(BaseChannel):
         try:
             self._stop_event.clear()
             self._process = subprocess.Popen(
-                ["node", str(bridge_js), "--auth-dir", auth],
+                [shutil.which("node") or "node", str(bridge_js), "--auth-dir", auth],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
                 text=True,
+                encoding="utf-8",
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 bufsize=1,
             )
             self._reader_thread = threading.Thread(
@@ -209,6 +256,55 @@ class WhatsAppBaileysChannel(BaseChannel):
 
         self._status = ChannelStatus.DISCONNECTED
 
+    def logout(self) -> None:
+        """Log the linked device out of WhatsApp, then stop the bridge."""
+        self._stop_event.set()
+        if self._process is not None and self._process.stdin is not None:
+            try:
+                self._write_command({"type": "logout"})
+            except Exception:
+                logger.debug("Could not send logout command", exc_info=True)
+        if self._process is not None:
+            try:
+                self._process.wait(timeout=5.0)
+            except Exception:
+                try:
+                    self._process.terminate()
+                    self._process.wait(timeout=5.0)
+                except Exception:
+                    logger.debug("Bridge process termination error", exc_info=True)
+            self._process = None
+        if self._reader_thread is not None:
+            self._reader_thread.join(timeout=5.0)
+            self._reader_thread = None
+        self._status = ChannelStatus.DISCONNECTED
+        self.qr_data_url = ""
+        self.phone = ""
+
+    def link_state(self) -> str:
+        """Linking state for the account hub UI: connected|qr|error|starting."""
+        if self._status == ChannelStatus.CONNECTED:
+            return "connected"
+        if self._status == ChannelStatus.ERROR:
+            return "error"
+        if self.qr_data_url or self._last_qr:
+            return "qr"
+        return "starting"
+
+    def _hub_permission(self) -> str:
+        """Account-hub permission for WhatsApp, or "" if not hub-managed."""
+        try:
+            from ultron.connectors.account_hub import AccountHub
+            from ultron.core.paths import get_config_dir
+
+            hub = AccountHub.load(get_config_dir() / "accounts.json")
+            entry = hub.choices.get("whatsapp") or {}
+            if entry.get("connected"):
+                return str(entry.get("permission", "write"))
+        except Exception:
+            logger.debug("Could not read account hub permission", exc_info=True)
+        return ""
+
     def send(
         self,
         channel: str,
@@ -217,9 +313,22 @@ class WhatsAppBaileysChannel(BaseChannel):
         conversation_id: str = "",
         metadata: Dict[str, Any] | None = None,
     ) -> bool:
-        """Send a message to a WhatsApp JID via the bridge subprocess."""
+        """Send a message to a WhatsApp JID via the bridge subprocess.
+
+        Account-hub permission is enforced here when WhatsApp is hub-managed:
+        "read" never sends, "ask" sends only with metadata approved=True,
+        "write" (the default) sends freely.
+        """
         if self._process is None or self._status != ChannelStatus.CONNECTED:
             logger.warning("Cannot send: bridge not connected")
+            return False
+
+        permission = self._hub_permission()
+        if permission == "read":
+            logger.warning("Cannot send: WhatsApp permission is read-only")
+            return False
+        if permission == "ask" and not (metadata or {}).get("approved"):
+            logger.warning("Cannot send: WhatsApp permission needs approval first")
             return False
 
         try:
@@ -293,12 +402,16 @@ class WhatsAppBaileysChannel(BaseChannel):
             new_status = event.get("status", "")
             if new_status == "connected":
                 self._status = ChannelStatus.CONNECTED
+                self.phone = str(event.get("phone", "") or self.phone)
+                self.qr_data_url = ""
+                self.last_error = ""
                 logger.info("WhatsApp Baileys bridge connected")
             elif new_status == "disconnected":
                 self._status = ChannelStatus.DISCONNECTED
 
         elif event_type == "qr":
             self._last_qr = event.get("data", "")
+            self.qr_data_url = event.get("data_url", "")
             logger.info("WhatsApp QR code received -- scan to authenticate")
 
         elif event_type == "message":
@@ -327,6 +440,7 @@ class WhatsAppBaileysChannel(BaseChannel):
 
         elif event_type == "error":
             logger.error("Bridge error: %s", event.get("message", "unknown"))
+            self.last_error = str(event.get("message", "unknown"))
             self._status = ChannelStatus.ERROR
 
     def _publish_sent(self, channel: str, content: str, conversation_id: str) -> None:

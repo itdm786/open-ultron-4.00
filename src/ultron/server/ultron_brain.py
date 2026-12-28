@@ -337,8 +337,12 @@ def _preview(msg: email.message.Message, limit: int = 300) -> str:
 
 def check_email(limit: int = 5) -> dict[str, Any]:
     """Latest unread inbox messages. Read-only: nothing is marked as read."""
-    addr, pw = _creds()
+    from ultron.connectors.daybook import connected, unread
+
     limit = max(1, min(int(limit or 5), 10))
+    if connected("google"):
+        return unread(limit)
+    addr, pw = _creds()
     with imaplib.IMAP4_SSL("imap.gmail.com", timeout=20) as imap:
         imap.login(addr, pw)
         imap.select("INBOX", readonly=True)
@@ -360,6 +364,10 @@ def check_email(limit: int = 5) -> dict[str, Any]:
 
 
 def send_email(to: str, subject: str, body: str) -> None:
+    from ultron.connectors.daybook import connected
+
+    if connected("google"):
+        raise RuntimeError("Review and send your draft in Gmail.")
     addr, pw = _creds()
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = addr, to, subject
@@ -2867,6 +2875,627 @@ def ultron_tool_switch(req: _ToolSwitch, request: Request) -> dict[str, bool]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(sorted(off)), encoding="utf-8")
     return {"on": req.on}
+
+
+class _AccountConnect(BaseModel):
+    service_id: str
+    account: str = ""
+    permission: str = "ask"
+
+
+class _AccountService(BaseModel):
+    service_id: str
+
+
+class _AccountPermission(BaseModel):
+    service_id: str
+    permission: str
+
+
+class _AccountClientCredentials(BaseModel):
+    service_id: str
+    client_id: str
+    client_secret: str = ""
+
+
+_ACCOUNTS_LOCK = threading.Lock()
+
+
+def _accounts_hub() -> Any:
+    from ultron.connectors.account_hub import AccountHub
+    from ultron.core.paths import get_config_dir
+
+    return AccountHub.load(get_config_dir() / "accounts.json")
+
+
+def _accounts_write_guard() -> None:
+    from ultron import owner_lock
+
+    if owner_lock.locked() and not owner_lock.owner_ok.get():
+        raise HTTPException(status_code=403, detail="Owner lock is on")
+
+
+@ultron_router.get("/v1/ultron/accounts")
+def ultron_accounts(request: Request) -> dict[str, Any]:
+    """Account hub catalog: every service the user may connect, with state.
+
+    Choices only, never secrets. Google connect runs the real OAuth consent
+    flow, GitHub connect runs the OAuth device flow, WhatsApp connect
+    runs the QR linking flow, and Telegram connect validates a BotFather
+    bot token, and Slack/Discord/Notion validate a pasted token (see the
+    /accounts/github/*, /accounts/whatsapp/*, /accounts/telegram/*,
+    /accounts/slack/*, /accounts/discord/* and /accounts/notion/*
+    routes); Outlook validates an IMAP app password, Dropbox and
+    Spotify run their OAuth consent flows, and Obsidian validates a
+    local vault path (see the /accounts/outlook/*, /accounts/dropbox/*,
+    /accounts/spotify/* and /accounts/obsidian/* routes). Every catalog
+    service now has a real linking path; the generic connect route
+    refuses all of them except Google's consent flow above.
+    """
+    _check(request)
+    _accounts_write_guard()
+    with _ACCOUNTS_LOCK:
+        return {"services": _accounts_catalog()}
+
+
+def _accounts_catalog() -> list[dict[str, Any]]:
+    """Catalog plus setup_needed for OAuth services missing client credentials.
+
+    The UI uses setup_needed to show the one-time client ID/secret entry
+    instead of a sign-in button that can only fail. Never includes secrets.
+    """
+    from ultron.connectors.bundled_oauth import has_bundled_credentials
+    from ultron.connectors.github_auth import resolve_client_id
+    from ultron.connectors.oauth import OAUTH_PROVIDERS, get_client_credentials
+
+    services = _accounts_hub().catalog()
+    for entry in services:
+        # One-press: official builds bundle the product's own OAuth app
+        # credentials, so the UI shows only a Sign in button and hides
+        # every setup field. Manual fields are a developer fallback.
+        entry["one_press"] = has_bundled_credentials(entry["id"])
+        provider = OAUTH_PROVIDERS.get(entry["id"])
+        if provider is not None:
+            entry["setup_needed"] = bool(
+                not entry["one_press"] and get_client_credentials(provider) is None
+            )
+        elif entry["id"] == "github":
+            entry["setup_needed"] = not resolve_client_id()
+        else:
+            entry["setup_needed"] = False
+    return services
+
+
+@ultron_router.post("/v1/ultron/accounts/client-credentials")
+def ultron_accounts_client_credentials(
+    req: _AccountClientCredentials, request: Request
+) -> dict[str, Any]:
+    """Save one-time OAuth client credentials entered in the Accounts UI.
+
+    The secret goes straight to the connector credential store, is never
+    echoed back, and is never logged.
+    """
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    from ultron.connectors.oauth import OAUTH_PROVIDERS, save_client_credentials
+
+    if req.service_id == "github":
+        from ultron.connectors.github_auth import _CLIENT_ID_PATH
+        from ultron.security.file_utils import secure_write_json
+
+        value = req.client_id.strip()
+        if not re.fullmatch(r"[a-zA-Z0-9_.-]{5,128}", value):
+            raise HTTPException(422, "راجع معرّف تطبيق GitHub.")
+        with _ACCOUNTS_LOCK:
+            secure_write_json(_CLIENT_ID_PATH, {"client_id":value})
+            return {"services": _accounts_catalog()}
+
+    provider = OAUTH_PROVIDERS.get(req.service_id)
+    if provider is None or req.service_id not in ("google", "dropbox", "spotify"):
+        raise HTTPException(status_code=404, detail="Unknown service")
+    client_id = req.client_id.strip()
+    client_secret = req.client_secret.strip()
+    if not client_id or not client_secret:
+        raise HTTPException(status_code=422, detail="Enter both the client ID and the client secret.")
+    save_client_credentials(provider, client_id, client_secret)
+    log_action("accounts", "client_credentials", {"service": req.service_id}, "ok")
+    with _ACCOUNTS_LOCK:
+        return {"services": _accounts_catalog()}
+
+
+@ultron_router.post("/v1/ultron/accounts/connect")
+def ultron_accounts_connect(req: _AccountConnect, request: Request) -> dict[str, Any]:
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    account = req.account.strip()
+    if req.service_id == "google":
+        # Real Google sign-in: browser consent via the existing connector
+        # OAuth flow. Runs outside the accounts lock because it blocks until
+        # the user consents, denies, or the callback times out. The hub
+        # choice is recorded only after consent succeeds, so a failure or
+        # cancel leaves Google disconnected.
+        if req.permission not in ("read", "ask", "write"):
+            raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+        from ultron.connectors.oauth import connect_google_account
+
+        try:
+            email = connect_google_account(req.permission)
+        except Exception as exc:
+            log_action("accounts", "connect", {"service": "google"}, "failed")
+            raise HTTPException(
+                status_code=400,
+                detail=f"Google sign-in did not complete: {exc}",
+            ) from exc
+        account = email or account
+    if req.service_id == "github":
+        # GitHub uses the device-flow endpoints below so the UI can show
+        # the user code; never record a GitHub choice without real sign-in.
+        raise HTTPException(status_code=400, detail="Use GitHub sign-in to connect GitHub.")
+    if req.service_id == "whatsapp":
+        # WhatsApp uses the QR endpoints below so the UI can show the code;
+        # never record a WhatsApp choice without a real link.
+        raise HTTPException(status_code=400, detail="Use WhatsApp QR linking to connect WhatsApp.")
+    if req.service_id == "telegram":
+        # Telegram uses the bot-token endpoint below so the token is
+        # validated with getMe first; never record a choice without it.
+        raise HTTPException(status_code=400, detail="Use Telegram bot linking to connect Telegram.")
+    if req.service_id in ("slack", "discord", "notion"):
+        # These use the token endpoints below so the token is validated
+        # with the service first; never record a choice without it.
+        raise HTTPException(
+            status_code=400,
+            detail=f"Use {req.service_id} token linking to connect {req.service_id}.",
+        )
+    if req.service_id in ("outlook", "dropbox", "spotify", "obsidian"):
+        # These use their own endpoints below so the account is really
+        # validated (IMAP login / OAuth consent / vault path) first;
+        # never record a choice without it.
+        raise HTTPException(
+            status_code=400,
+            detail=f"Use {req.service_id} linking to connect {req.service_id}.",
+        )
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        try:
+            hub.connect(req.service_id, account, req.permission)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown service") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        log_action("accounts", "connect", {"service": req.service_id, "permission": req.permission}, "ok")
+        return {"services": _accounts_catalog()}
+
+
+@ultron_router.post("/v1/ultron/accounts/disconnect")
+def ultron_accounts_disconnect(req: _AccountService, request: Request) -> dict[str, Any]:
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    if req.service_id == "google":
+        # Remove stored Google tokens too, not just the hub choice.
+        from ultron.connectors.oauth import disconnect_google_account
+
+        from ultron.connectors.daybook import google_lock
+
+        with google_lock:
+            disconnect_google_account()
+    if req.service_id == "github":
+        # Remove the stored GitHub token too, not just the hub choice.
+        from ultron.connectors.github_auth import disconnect_github_account
+
+        disconnect_github_account()
+    if req.service_id == "whatsapp":
+        # Log the linked device out and delete the stored session too.
+        from ultron.connectors.whatsapp_auth import disconnect_whatsapp_account
+
+        disconnect_whatsapp_account()
+    if req.service_id == "telegram":
+        # Delete the stored bot token too, not just the hub choice.
+        from ultron.connectors.telegram_auth import disconnect_telegram_account
+
+        disconnect_telegram_account()
+    if req.service_id == "slack":
+        # Delete stored Slack tokens too, not just the hub choice.
+        from ultron.connectors.slack_auth import disconnect_slack_account
+
+        disconnect_slack_account()
+    if req.service_id == "discord":
+        # Delete the stored bot token too, not just the hub choice.
+        from ultron.connectors.discord_auth import disconnect_discord_account
+
+        disconnect_discord_account()
+    if req.service_id == "notion":
+        # Delete the stored integration token too, not just the hub choice.
+        from ultron.connectors.notion_auth import disconnect_notion_account
+
+        disconnect_notion_account()
+    if req.service_id == "outlook":
+        # Delete the stored app-password credentials too.
+        from ultron.connectors.outlook_auth import disconnect_outlook_account
+
+        disconnect_outlook_account()
+    if req.service_id == "dropbox":
+        # Delete the stored Dropbox tokens too.
+        from ultron.connectors.dropbox_auth import disconnect_dropbox_account
+
+        disconnect_dropbox_account()
+    if req.service_id == "spotify":
+        # Delete the stored Spotify tokens too.
+        from ultron.connectors.spotify_auth import disconnect_spotify_account
+
+        disconnect_spotify_account()
+    if req.service_id == "obsidian":
+        # Delete the stored vault-path config; never touch the vault.
+        from ultron.connectors.obsidian_auth import disconnect_obsidian_account
+
+        disconnect_obsidian_account()
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        hub.disconnect(req.service_id)
+        log_action("accounts", "disconnect", {"service": req.service_id}, "ok")
+        return {"services": _accounts_catalog()}
+
+
+@ultron_router.post("/v1/ultron/accounts/permission")
+def ultron_accounts_permission(req: _AccountPermission, request: Request) -> dict[str, Any]:
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        try:
+            hub.set_permission(req.service_id, req.permission)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Not connected") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        log_action("accounts", "permission", {"service": req.service_id, "permission": req.permission}, "ok")
+        return {"services": _accounts_catalog()}
+
+
+class _GitHubStart(BaseModel):
+    permission: str = "ask"
+
+
+class _GitHubPending(BaseModel):
+    pending_id: str
+
+
+@ultron_router.post("/v1/ultron/accounts/github/start")
+def ultron_accounts_github_start(req: _GitHubStart, request: Request) -> dict[str, Any]:
+    """Begin GitHub device-flow sign-in; returns the code the UI shows."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    if req.permission not in ("read", "ask", "write"):
+        raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+    from ultron.connectors.github_auth import GitHubAuthError, start_github_sign_in
+
+    try:
+        return start_github_sign_in(req.permission)
+    except GitHubAuthError as exc:
+        log_action("accounts", "connect", {"service": "github"}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@ultron_router.post("/v1/ultron/accounts/github/complete")
+def ultron_accounts_github_complete(req: _GitHubPending, request: Request) -> dict[str, Any]:
+    """Wait for the user to approve on GitHub, then record the connection.
+
+    Blocks while polling GitHub (outside the accounts lock). The hub choice
+    is recorded only after approval succeeds, so denial, expiry or cancel
+    leaves GitHub disconnected.
+    """
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    from ultron.connectors.github_auth import GitHubAuthError, complete_github_sign_in
+
+    try:
+        result = complete_github_sign_in(req.pending_id)
+    except GitHubAuthError as exc:
+        log_action("accounts", "connect", {"service": "github"}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        hub.connect("github", result["login"], result["permission"])
+        log_action(
+            "accounts", "connect",
+            {"service": "github", "permission": result["permission"]}, "ok",
+        )
+        return {"services": _accounts_catalog()}
+
+
+@ultron_router.post("/v1/ultron/accounts/github/cancel")
+def ultron_accounts_github_cancel(req: _GitHubPending, request: Request) -> dict[str, Any]:
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    from ultron.connectors.github_auth import cancel_github_sign_in
+
+    cancel_github_sign_in(req.pending_id)
+    with _ACCOUNTS_LOCK:
+        return {"services": _accounts_catalog()}
+
+
+class _WhatsAppStart(BaseModel):
+    permission: str = "ask"
+
+
+class _WhatsAppPending(BaseModel):
+    pending_id: str
+
+
+@ultron_router.post("/v1/ultron/accounts/whatsapp/start")
+def ultron_accounts_whatsapp_start(req: _WhatsAppStart, request: Request) -> dict[str, Any]:
+    """Begin WhatsApp QR linking; returns the QR image the UI shows."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    if req.permission not in ("read", "ask", "write"):
+        raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+    from ultron.connectors.whatsapp_auth import WhatsAppAuthError, start_whatsapp_link
+
+    try:
+        return start_whatsapp_link(req.permission)
+    except WhatsAppAuthError as exc:
+        log_action("accounts", "connect", {"service": "whatsapp"}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@ultron_router.post("/v1/ultron/accounts/whatsapp/status")
+def ultron_accounts_whatsapp_status(req: _WhatsAppPending, request: Request) -> dict[str, Any]:
+    """Poll a QR linking attempt; records the hub choice once linked.
+
+    The QR rotates, so the UI polls and swaps in the fresh image. Timeout,
+    bridge error or cancel leaves WhatsApp disconnected.
+    """
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    from ultron.connectors.whatsapp_auth import (
+        WhatsAppAuthError,
+        finish_whatsapp_link,
+        whatsapp_link_status,
+    )
+
+    try:
+        payload = whatsapp_link_status(req.pending_id)
+    except WhatsAppAuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if payload["state"] == "connected":
+        with _ACCOUNTS_LOCK:
+            hub = _accounts_hub()
+            hub.connect("whatsapp", payload.get("phone", ""), payload["permission"])
+            services = _accounts_catalog()
+        finish_whatsapp_link(req.pending_id)
+        log_action(
+            "accounts", "connect",
+            {"service": "whatsapp", "permission": payload["permission"]}, "ok",
+        )
+        return {**payload, "services": services}
+    if payload["state"] in ("expired", "error"):
+        log_action("accounts", "connect", {"service": "whatsapp"}, "failed")
+    return payload
+
+
+@ultron_router.post("/v1/ultron/accounts/whatsapp/cancel")
+def ultron_accounts_whatsapp_cancel(req: _WhatsAppPending, request: Request) -> dict[str, Any]:
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    from ultron.connectors.whatsapp_auth import cancel_whatsapp_link
+
+    cancel_whatsapp_link(req.pending_id)
+    with _ACCOUNTS_LOCK:
+        return {"services": _accounts_catalog()}
+
+
+class _TelegramConnect(BaseModel):
+    # The bot token travels once, from the password field to validation and
+    # the credential store. It is never logged, echoed, or put in accounts.json.
+    bot_token: str
+    permission: str = "ask"
+
+
+@ultron_router.post("/v1/ultron/accounts/telegram/connect")
+def ultron_accounts_telegram_connect(req: _TelegramConnect, request: Request) -> dict[str, Any]:
+    """Link a Telegram bot: validate the BotFather token, then record.
+
+    getMe runs outside the accounts lock; the hub choice is recorded only
+    after validation succeeds, so a bad token leaves Telegram disconnected.
+    """
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    if req.permission not in ("read", "ask", "write"):
+        raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+    from ultron.connectors.telegram_auth import TelegramAuthError, connect_telegram_account
+
+    try:
+        result = connect_telegram_account(req.bot_token, req.permission)
+    except TelegramAuthError as exc:
+        log_action("accounts", "connect", {"service": "telegram"}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        hub.connect("telegram", result["username"], result["permission"])
+        log_action(
+            "accounts", "connect",
+            {"service": "telegram", "permission": result["permission"]}, "ok",
+        )
+        return {"services": _accounts_catalog()}
+
+
+class _TokenConnect(BaseModel):
+    # The token travels once, from the password field to validation and
+    # the credential store. Never logged, echoed, or put in accounts.json.
+    token: str
+    permission: str = "ask"
+
+
+def _token_connect(service_id: str, req: _TokenConnect) -> dict[str, Any]:
+    """Validate a pasted token with its service, then record the hub choice.
+
+    Validation runs outside the accounts lock; the choice is recorded only
+    after it succeeds, so a bad token leaves the service disconnected.
+    """
+    if req.permission not in ("read", "ask", "write"):
+        raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+    if service_id == "slack":
+        from ultron.connectors.slack_auth import SlackAuthError, connect_slack_account
+
+        connect, error = connect_slack_account, SlackAuthError
+    elif service_id == "discord":
+        from ultron.connectors.discord_auth import DiscordAuthError, connect_discord_account
+
+        connect, error = connect_discord_account, DiscordAuthError
+    else:
+        from ultron.connectors.notion_auth import NotionAuthError, connect_notion_account
+
+        connect, error = connect_notion_account, NotionAuthError
+    try:
+        result = connect(req.token, req.permission)
+    except error as exc:
+        log_action("accounts", "connect", {"service": service_id}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    account = result.get("account") or result.get("username", "")
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        hub.connect(service_id, account, result["permission"])
+        log_action(
+            "accounts", "connect",
+            {"service": service_id, "permission": result["permission"]}, "ok",
+        )
+        return {"services": _accounts_catalog()}
+
+
+@ultron_router.post("/v1/ultron/accounts/slack/connect")
+def ultron_accounts_slack_connect(req: _TokenConnect, request: Request) -> dict[str, Any]:
+    """Link Slack: validate the app token with auth.test, then record."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    return _token_connect("slack", req)
+
+
+@ultron_router.post("/v1/ultron/accounts/discord/connect")
+def ultron_accounts_discord_connect(req: _TokenConnect, request: Request) -> dict[str, Any]:
+    """Link a Discord bot: validate the token with users/@me, then record."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    return _token_connect("discord", req)
+
+
+@ultron_router.post("/v1/ultron/accounts/notion/connect")
+def ultron_accounts_notion_connect(req: _TokenConnect, request: Request) -> dict[str, Any]:
+    """Link Notion: validate the integration token with users/me, then record."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    return _token_connect("notion", req)
+
+
+class _OutlookConnect(BaseModel):
+    email: str
+    # The app password travels once, from the password field to IMAP
+    # validation and the credential store. Never logged or echoed.
+    app_password: str
+    permission: str = "ask"
+
+
+@ultron_router.post("/v1/ultron/accounts/outlook/connect")
+def ultron_accounts_outlook_connect(req: _OutlookConnect, request: Request) -> dict[str, Any]:
+    """Link Outlook: validate IMAP login with an app password, then record."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    if req.permission not in ("read", "ask", "write"):
+        raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+    from ultron.connectors.outlook_auth import OutlookAuthError, connect_outlook_account
+
+    try:
+        result = connect_outlook_account(req.email, req.app_password, req.permission)
+    except OutlookAuthError as exc:
+        log_action("accounts", "connect", {"service": "outlook"}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        hub.connect("outlook", result["account"], result["permission"])
+        log_action(
+            "accounts", "connect",
+            {"service": "outlook", "permission": result["permission"]}, "ok",
+        )
+        return {"services": _accounts_catalog()}
+
+
+class _OAuthConnect(BaseModel):
+    permission: str = "ask"
+
+
+def _oauth_connect(service_id: str, req: _OAuthConnect) -> dict[str, Any]:
+    """Run a service OAuth consent flow, validate, then record the choice.
+
+    Consent blocks until the user approves, denies, or it times out, so
+    it runs outside the accounts lock; the choice is recorded only after
+    validation succeeds.
+    """
+    if req.permission not in ("read", "ask", "write"):
+        raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+    if service_id == "dropbox":
+        from ultron.connectors.dropbox_auth import DropboxAuthError, connect_dropbox_account
+
+        connect, error = connect_dropbox_account, DropboxAuthError
+    else:
+        from ultron.connectors.spotify_auth import SpotifyAuthError, connect_spotify_account
+
+        connect, error = connect_spotify_account, SpotifyAuthError
+    try:
+        result = connect(req.permission)
+    except error as exc:
+        log_action("accounts", "connect", {"service": service_id}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        hub.connect(service_id, result["account"], result["permission"])
+        log_action(
+            "accounts", "connect",
+            {"service": service_id, "permission": result["permission"]}, "ok",
+        )
+        return {"services": _accounts_catalog()}
+
+
+@ultron_router.post("/v1/ultron/accounts/dropbox/connect")
+def ultron_accounts_dropbox_connect(req: _OAuthConnect, request: Request) -> dict[str, Any]:
+    """Link Dropbox: OAuth consent, validate the account, then record."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    return _oauth_connect("dropbox", req)
+
+
+@ultron_router.post("/v1/ultron/accounts/spotify/connect")
+def ultron_accounts_spotify_connect(req: _OAuthConnect, request: Request) -> dict[str, Any]:
+    """Link Spotify: OAuth consent, validate the account, then record."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    return _oauth_connect("spotify", req)
+
+
+class _ObsidianConnect(BaseModel):
+    vault_path: str
+    permission: str = "ask"
+
+
+@ultron_router.post("/v1/ultron/accounts/obsidian/connect")
+def ultron_accounts_obsidian_connect(req: _ObsidianConnect, request: Request) -> dict[str, Any]:
+    """Link Obsidian: validate the local vault folder, then record."""
+    _check(request, json_body=True)
+    _accounts_write_guard()
+    if req.permission not in ("read", "ask", "write"):
+        raise HTTPException(status_code=422, detail="permission must be read, ask or write")
+    from ultron.connectors.obsidian_auth import ObsidianAuthError, connect_obsidian_account
+
+    try:
+        result = connect_obsidian_account(req.vault_path, req.permission)
+    except ObsidianAuthError as exc:
+        log_action("accounts", "connect", {"service": "obsidian"}, "failed")
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    with _ACCOUNTS_LOCK:
+        hub = _accounts_hub()
+        hub.connect("obsidian", result["account"], result["permission"])
+        log_action(
+            "accounts", "connect",
+            {"service": "obsidian", "permission": result["permission"]}, "ok",
+        )
+        return {"services": _accounts_catalog()}
 
 
 @ultron_router.post("/v1/ultron/pilot")

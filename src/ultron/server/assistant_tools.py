@@ -302,6 +302,12 @@ def _telegram(text: str) -> None:
         chats = ""
     if not token:
         return
+    from ultron.connectors.telegram_auth import telegram_send_allowed
+
+    if not telegram_send_allowed():
+        # Hub permission is read/ask: reminders do not send without approval.
+        logger.warning("Telegram notify skipped: permission is not write")
+        return
     for chat in filter(None, (c.strip() for c in chats.split(","))):
         try:
             httpx.post(
@@ -419,10 +425,14 @@ def _day(raw: str | None) -> date:
 
 
 def calendar_events(day: str | None = "today", days: int = 1) -> list[dict[str, str]]:
-    import recurring_ical_events
+    from ultron.connectors import daybook
 
     start = datetime.combine(_day(day), datetime.min.time()).astimezone()
     end = start + timedelta(days=max(1, min(int(days or 1), 7)))
+    if daybook.connected("google"):
+        return daybook.calendar(start, end)
+    import recurring_ical_events
+
     out = []
     for ev in recurring_ical_events.of(_calendar()).between(start, end):
         s = ev.get("DTSTART").dt

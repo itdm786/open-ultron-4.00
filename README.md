@@ -1,14 +1,53 @@
+# JARVIS Desktop
+
+مساعد عربي لويندوز 64 بت. جرّب «يا جارفيس عندي ١٢ طلب والهدف ١٦»، «ذكرني بعد ١٥ دقيقة بالاجتماع» أو «افتح الحاسبة». تشتغل الأوامر السريعة من غير نموذج، وتقدر تضيف محادثة محلية وتشغّل الترحيب بتصفيقتين.
+
+## البدء
+
+1. فك ضغط حزمة ويندوز كاملة في مسار قصير، وافتح **JARVIS.exe**. استخدم **Check JARVIS.cmd** لو واجهت مشكلة. الحزمة محمولة وغير موقّعة رقمياً.
+2. من **الإعدادات** نزّل **Qwen 2B** للسرعة أو **Qwen 4B** لجودة أعلى. تحتاج إنترنت للتنزيل الأول. جرّب سؤالاً بالعربي بعد اكتماله.
+3. من **حساباتي** اختر الخدمة ثم **اختبر الاتصال**. تحتاج بعض الخدمات إلى تسجيل تطبيق وموافقة مرة واحدة، ومنها Google وGitHub. اكتب «ملخص اليوم» بعد الربط لعرض البريد والتقويم وآخر الملفات والإشعارات المتاحة.
+4. من **الترحيب** اختر اسمك والاختصارات المفضلة. تفعيل الاستماع للتصفيق اختياري لكل جلسة. اترك جارفيس مفتوحاً للتنبيه في موعد التذكيرات.
+
+راجع [دليل التشغيل والخصوصية والحسابات](docs/jarvis-ar.txt) قبل الربط. يعرض WhatsApp حالة الجلسة فقط، ويستعمل Telegram وDiscord هوية البوت. يمكن أن يستخدم الإملاء الصوتي خدمة إنترنت. تحمي نسخة ويندوز رموز الربط الجديدة عبر DPAPI. ملفات جلسة واتساب وملاحظاتك خارج هذه الحماية. احتفظ بمجلد إعداداتك الخاص بعيداً عن المشاركة والنسخ العامة.
+
+## صوت جارفيس
+
+اضغط **اختبار الصوت** فوق المحادثة. إذا كانت القراءة معطّلة في إعداداتك السابقة، اضغط **فعّل الصوت** مرة واحدة. صوت عربي مدمج في الحزمة يعمل محلياً حتى بدون نموذج محادثة. في الإعدادات يوجد **اختبار السماعة** بنغمة مستقلة عن الكلام. لإيقاف القراءة التلقائية أزل علامة القراءة واضغط **حفظ التفضيلات**.
+
+## التحكم في الكمبيوتر
+
+جرّب «حالة الجهاز»، «افتح إكسل»، «النوافذ المفتوحة»، «خلي الصوت ٣٠» أو «ابحث عن ملف تقرير». من **جهازي** افتح **فحص** للتحقق من قدرات ويندوز، أو **اختصاراتي** لحفظ روتين يصل إلى خمس خطوات. اختر وضع **جهازي** بجوار خانة الكتابة للمعاينة قبل التنفيذ. راجع [أمثلة التحكم وإدارة الملفات](docs/jarvis-ar.txt) للتفاصيل.
+
+## Running from source
+
+Use Python 3.12 or 3.13 and uv. For Windows audio controls use the provided Start JARVIS.cmd, which includes pycaw and comtypes. Start with `uv run --locked --extra server --with socksio==1.0.0 python -m ultron.desk_app` or run `Start JARVIS.cmd`. For local chat from source, run Ollama on 127.0.0.1 port 11434. The portable Windows package includes its own CPU runtime. The optional WhatsApp bridge needs Node.js and npm when running from source. Hermes is an optional, separately configured service.
+
+Build a portable archive from a Git checkout with uv, Node 22.22.1 or later, npm 11, Git and ImageMagick 7. Run `python scripts/build_jarvis.py` or use `scripts/build-windows-release.ps1`. Build inputs are downloaded to `dist/inputs`. The output is `dist/JARVIS-Windows-x64.zip`. The Arabic speech model is bundled. Chat model weights, personal settings and OAuth registrations are excluded.
+
+The source launcher downloads the pinned speech assets on first use. For manual setup, run the following commands from the checkout.
+
+    python scripts/build_jarvis.py --voice-only
+    uv run --locked --extra server --with socksio==1.0.0 --with sherpa-onnx==1.12.39 python -m ultron.desk_app
+
+See [voice credits](docs/voice-notice.txt). If speech assets are missing, only a locally installed Arabic browser voice is eligible for fallback.
+
+Run the desktop checks with `uv run --locked --extra server --with socksio==1.0.0 python -m ultron.desk_app --check`. Device-specific tests are in [test_desk_pc.py](tests/test_desk_pc.py). The regression tests are in [test_jarvis_desk.py](tests/test_jarvis_desk.py) and [desk-voice.test.mjs](tests/desk-voice.test.mjs). Run the latter with `node --test tests/desk-voice.test.mjs tests/desk-speech.test.mjs` on Node 22.22 or later.
+
+This fork retains the internal Python package name and settings path for compatibility with [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) by codeWithNitish01. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [fork changes](CHANGES-FORK.md). The independently implemented welcome routine draws on [hectorg2211/jarvis](https://github.com/hectorg2211/jarvis).
+
+<details>
+<summary>Archived documentation for the earlier desktop and Android clients</summary>
+
 <div align="center">
 
-<img src="assets/ultron-banner.png" alt="Open Ultron: the glowing red neural orb next to the word ULTRON" width="820">
-
-# Talk to your PC or your phone. It answers. Then it does the work.
-
-### One free, open-source assistant for Windows and Android. Ask it anything out loud, or switch on **Pilot** and it uses the mouse or the touchscreen for you.
+> Product docs: [Google verification](docs/product/GOOGLE_VERIFICATION.md) ·
+> [Privacy](docs/product/PRIVACY.md) · [Terms](docs/product/TERMS.md) ·
+> [Release](docs/product/RELEASE.md)
 
 > 🎉 **New: Ultron is on your phone.** Ultron for Android 1.0.8 is out as a test version. **[Download the APK and see what's new](https://github.com/codeWithNitish01/OpenUltron/releases/tag/android-v1.0.8-test)**
 
-### 📖 Setup guides: [💻 PC guide](docs/getting-started/voice-assistant.md) · [📱 Android guide](docs/getting-started/android.md)
+### 📖 Setup guides: [💻 PC guide](docs/getting-started/voice-assistant.md) · [📱 Android guide](docs/getting-started/android.md) · [🇸🇩 دليل الويندوز بالعربي](docs/getting-started/windows-ar.md)
 
 | 💻 **On your PC** | 📱 **On your phone** |
 | :---: | :---: |
@@ -33,10 +72,23 @@
 
 | 💻 **PC (Windows 10/11)** | 📱 **Phone (Android)** |
 |---|---|
-| 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22.22+](https://nodejs.org) | 1. Download [`Ultron-1.0.8-test-arm64.apk`](https://github.com/codeWithNitish01/OpenUltron/releases/tag/android-v1.0.8-test) on your phone |
-| 2. Clone the repo and [install it](#on-your-pc-windows) | 2. Open it and allow the install |
+| 1. Use the Windows archive **`Ultron-windows-<version>.zip`** from [the fork’s releases](https://github.com/alkingking5034-coder/OpenUltron-/releases), or install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22.22+](https://nodejs.org) | 1. Download [`Ultron-1.0.8-test-arm64.apk`](https://github.com/codeWithNitish01/OpenUltron/releases/tag/android-v1.0.8-test) on your phone |
+| 2. Unzip the archive, or clone the repo and [install it](#on-your-pc-windows) | 2. Open it and allow the install |
 | 3. Double-click **`Start Ultron.cmd`** | 3. Pick how it thinks: your PC, a free AI key, or Google Gemma on the phone itself |
 | 4. Say **"Ultron, what's the weather?"** | 4. Tap the orb and ask **"What's the weather in Pune?"** |
+
+> **بالعربي:** Ultron تطبيق، ما موقع. نزّل أحدث نسخة ويندوز من
+> [صفحة الإصدارات في GitHub](https://github.com/alkingking5034-coder/OpenUltron-/releases)،
+> فك ضغط الملف في أي مكان، واضغط دبل كليك على **Start Ultron.cmd**.
+> ما محتاج دومين ولا حساب عندنا، والصوت اختياري والكتابة هي الأساس.
+> المطورين البعايزين يبنوا من المصدر: [دليل الويندوز بالعربي](docs/getting-started/windows-ar.md).
+>
+> Developers building from source instead: install
+> [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+> [Node.js 22.22+](https://nodejs.org), clone this repo, and follow
+> [the PC guide](#on-your-pc-windows). Privacy and terms:
+> https://alkingking5034-coder.github.io/OpenUltron-/privacy/ ·
+> https://alkingking5034-coder.github.io/OpenUltron-/terms/
 
 📖 **Step by step, with help for common problems: [PC guide](docs/getting-started/voice-assistant.md) · [Android guide](docs/getting-started/android.md)**
 
@@ -93,7 +145,7 @@ You can use either one alone. If you have both, [link them](#pc-and-phone-togeth
 - **PC care.** System status, app usage, start-up apps, closing apps and clearing temporary files.
 - **Browser, files and clipboard.** It opens web pages, reads them, clicks and types in them, opens your files, and reads your clipboard when you ask.
 - **Telegram.** Send a text or a voice note from anywhere and get a voice reply.
-- **Languages.** English, Hindi and Brazilian Portuguese, and Spanish on the phone.
+- **Reply languages.** English, Hindi, Brazilian Portuguese, Spanish and Sudanese Arabic.
 - **The looks.** A floating orb on your desktop and a full-screen HUD. Prefer a face? Say *"humanoid mode"*.
 
 <div align="center">
@@ -560,3 +612,5 @@ Ultron is an independent project and is not affiliated with or endorsed by the O
 ## License
 
 [Apache 2.0](LICENSE)
+
+</details>

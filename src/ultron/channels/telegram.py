@@ -164,7 +164,20 @@ class TelegramChannel(BaseChannel):
         conversation_id: str = "",
         metadata: Dict[str, Any] | None = None,
     ) -> bool:
-        """Send a message to a Telegram chat via the Bot API."""
+        """Send a message to a Telegram chat via the Bot API.
+
+        Account-hub permission is enforced here when Telegram is
+        hub-managed: "read" never sends, "ask" sends only with metadata
+        approved=True, "write" sends freely. New connections default
+        to "ask".
+        """
+        from ultron.connectors.telegram_auth import telegram_send_allowed
+
+        if not telegram_send_allowed(metadata):
+            logger.warning(
+                "Cannot send: Telegram permission needs approval or is read-only"
+            )
+            return False
         if not self._token:
             logger.warning("Cannot send: no Telegram bot token")
             return False

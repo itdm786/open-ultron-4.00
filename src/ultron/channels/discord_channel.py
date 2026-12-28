@@ -141,6 +141,11 @@ class DiscordChannel(BaseChannel):
         metadata: Dict[str, Any] | None = None,
     ) -> bool:
         """Send a message to a Discord channel via REST API."""
+        from ultron.connectors.discord_auth import discord_send_allowed
+
+        if not discord_send_allowed(metadata):
+            logger.warning("Discord send refused by account-hub permission")
+            return False
         if not self._token:
             logger.warning("Cannot send: no Discord bot token")
             return False
