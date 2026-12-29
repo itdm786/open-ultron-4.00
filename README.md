@@ -8,6 +8,10 @@
 
 > 🎉 **New: Ultron is on your phone.** Ultron for Android 1.0.11 is out as a test version. **[Download the APK and see what's new](https://github.com/codeWithNitish01/OpenUltron/releases/tag/android-v1.0.11-test)**
 
+### Customized by [TechLoopers](https://techloopers.com)
+
+TechLoopers project page: **[https://techloopers.com](https://techloopers.com)**. This repository keeps the original Open Ultron project, features, license, and upstream credits intact; TechLoopers branding is added as the customization/publishing identity.
+
 ### 📖 Setup guides: [💻 PC guide](docs/getting-started/voice-assistant.md) · [📱 Android guide](docs/getting-started/android.md)
 
 | 💻 **On your PC** | 📱 **On your phone** |
